@@ -1,65 +1,50 @@
-import fs from 'fs';
+import fs from 'node:fs/promises';
 import axios from 'axios';
-import * as fastcsv from 'fast-csv';
-import { paperSearchUrl } from '../shared/paper-search';
-
-interface Author {
-  name: string;
-}
+import { writeToString } from 'fast-csv';
+import { fetchPaperPages } from '../shared/paper-search';
+import { retryOn429 } from '../shared/retry';
 
 interface Paper {
   paperId: string;
   title: string;
+  year?: number | null;
+  authors?: { name: string }[] | null;
+  externalIds?: { DOI?: string } | null;
 }
 
-interface PaperDetails {
-  year: number;
-  authors: Author[];
-  externalIds: { DOI?: string };
-}
-
-const alreadySavedPapers = new Set<string>();
-
-const authHeaders = (apiKey?: string) => apiKey ? { 'x-api-key': apiKey } : undefined;
-
-async function getPaperDetails(paperID: string, apiKey?: string): Promise<PaperDetails> {
-  console.log(`fetching paper details from https://api.semanticscholar.org/graph/v1/paper/${paperID}`);
-  const paperDetails = await axios.get(`https://api.semanticscholar.org/graph/v1/paper/${paperID}?fields=year,authors,externalIds`, { headers: authHeaders(apiKey) });
-  return paperDetails.data;
-}
-
-function getAuthorsNames(listOfAuthors: Author[]): string {
-  return listOfAuthors.map(a => a.name).join(', ');
-}
-
-async function searchForPaper(keyword: string, csvStream: fastcsv.CsvFormatterStream<fastcsv.FormatterRow, fastcsv.FormatterRow>, apiKey?: string): Promise<void> {
-  console.log('searching for keyword: ' + keyword + '...');
-  const limit = 10;
-  const url = paperSearchUrl(keyword, new URLSearchParams({ limit: String(limit) }));
-  const response = await axios.get(url, { headers: authHeaders(apiKey) });
-  const listOfPapers: Paper[] = response.data.data.slice(0, limit);
-  for (const paper of listOfPapers) {
-    if (alreadySavedPapers.has(paper.paperId)) { continue; }
-    csvStream.write([paper.paperId]);
-    csvStream.write([paper.title]);
-    const paperDetails = await getPaperDetails(paper.paperId, apiKey);
-    csvStream.write([paperDetails.year]);
-    csvStream.write([getAuthorsNames(paperDetails.authors)]);
-    csvStream.write([paperDetails.externalIds.DOI]);
-    alreadySavedPapers.add(paper.paperId);
+export async function runSearch(keywords: string[], apiKey?: string, outputCsvFilePath = 'output.csv', limit = 10): Promise<void> {
+  const papers = new Map<string, Paper>();
+  const filters = new URLSearchParams({ limit: String(limit), fields: 'paperId,title,year,authors,externalIds' });
+  for (const keyword of keywords) {
+    const batch = await fetchPaperPages<Paper>(keyword, filters, async url => {
+      const response = await retryOn429(
+        () => axios.get(url, {
+          headers: apiKey ? { 'x-api-key': apiKey } : undefined,
+          validateStatus: status => status === 200 || status === 429,
+        }),
+        response => response.headers['retry-after'] ?? null,
+      );
+      if (response.status === 429) throw new Error('Semantic Scholar rate limit reached.');
+      return response.data;
+    });
+    for (const paper of batch.papers) papers.set(paper.paperId, paper);
+    const total = batch.total === undefined ? '' : ` of ~${batch.total} matches`;
+    console.log(`${keyword}: ${batch.papers.length} retrieved${total}${batch.truncated ? ' (limit reached)' : ''}`);
   }
-}
 
-export async function runSearch(keywords: string[], apiKey?: string, outputCsvFilePath = 'output.csv'): Promise<void> {
-  const writeStream = fs.createWriteStream(outputCsvFilePath, { flags: 'a' });
-  const csvStream = fastcsv.format({ headers: true });
-  csvStream.pipe(writeStream);
-
-  try {
-    for (const keyword of keywords) {
-      await searchForPaper(keyword, csvStream, apiKey);
-    }
-  } finally {
-    csvStream.end();
-  }
+  // Write only after all pages succeed so retrying a failed search cannot append partial rows.
+  if (!papers.size) return;
+  const rows = [...papers.values()].map(paper => ({
+    paperId: paper.paperId,
+    title: paper.title,
+    year: paper.year ?? '',
+    authors: paper.authors?.map(author => author.name).join(', ') ?? '',
+    DOI: paper.externalIds?.DOI ?? '',
+  }));
+  const size = await fs.stat(outputCsvFilePath).then(stat => stat.size, error => {
+    if (error.code === 'ENOENT') return 0;
+    throw error;
+  });
+  const csv = await writeToString(rows, { headers: size === 0, includeEndRowDelimiter: true });
+  await fs.appendFile(outputCsvFilePath, csv);
 }

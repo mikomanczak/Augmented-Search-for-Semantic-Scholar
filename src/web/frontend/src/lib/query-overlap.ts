@@ -1,6 +1,7 @@
 import type { Paper } from '../context/SearchContext';
+import type { PaperBatch } from '../../../../shared/paper-search';
 
-export type QueryResult = { query: string; papers: Paper[] };
+export type QueryResult = PaperBatch<Paper> & { query: string };
 
 export function getOverlapPapers(regions: { mask: number; papers: Paper[] }[], mask: number, exact: boolean): Paper[] {
   return regions.filter(region => exact ? region.mask === mask : (region.mask & mask) === mask)

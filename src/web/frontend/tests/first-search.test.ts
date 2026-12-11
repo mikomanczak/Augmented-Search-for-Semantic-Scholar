@@ -29,6 +29,7 @@ test('initial search form', async t => {
     assert.match(html, /aria-invalid="false"/);
     assert.match(html, />3 queries</);
     assert.match(html, /Try these examples/);
+    assert.match(html, /id="result-limit"[^>]*value="50"/);
     const submit = html.match(/<button [^>]*type="submit"[^>]*>/)?.[0];
     assert.ok(submit);
     assert.doesNotMatch(submit, /disabled/);
@@ -37,7 +38,7 @@ test('initial search form', async t => {
   });
 
   await t.test('returning users keep their queries and year limits', t => {
-    const saved = { keywordText: 'graph theory', startYear: '2010', endYear: '2024' };
+    const saved = { keywordText: 'graph theory', startYear: '2010', endYear: '2024', resultLimit: '350' };
     const localStorage = { getItem: (key: string) => key === 'augmented-search:state:v1' ? JSON.stringify(saved) : null };
     Object.assign(globalThis, { window: { localStorage, location: { hostname: 'example.com' } } });
     t.after(() => { Reflect.deleteProperty(globalThis, 'window'); });
@@ -45,6 +46,7 @@ test('initial search form', async t => {
     const html = render();
     assert.match(html, /graph theory<\/textarea>/);
     assert.doesNotMatch(html, /Try these examples/);
+    assert.match(html, /id="result-limit"[^>]*value="350"/);
     assert.match(html, /aria-label="Start year"[^>]*value="2010"/);
     assert.match(html, /aria-label="End year"[^>]*value="2024"/);
   });

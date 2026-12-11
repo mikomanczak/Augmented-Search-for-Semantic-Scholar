@@ -36,7 +36,10 @@ export default function SearchProgress({ progress, retryProgress, papers }: {
         <div className="search-progress__heading">
           <h2 id="search-progress-title">{retryProgress ? 'Fetching results from Semantic Scholar' : 'Fetching results'}</h2>
         </div>
-        <p className="search-progress__note" id="search-progress-description">This may take a few minutes, depending on the number of queries and how busy Semantic Scholar is.</p>
+        <p className="search-progress__note" id="search-progress-description">
+          Query {Math.min(completed + 1, total)} of {total}
+          {progress.received !== undefined && ` · ${progress.received.toLocaleString()} of up to ${progress.limit?.toLocaleString()} papers retrieved`}
+        </p>
         <div className="search-progress__track" role="progressbar" aria-label="Search progress"
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={displayPercent}
           aria-valuetext={`${percentLabel}%; ${completed} of ${total} queries fetched`}>

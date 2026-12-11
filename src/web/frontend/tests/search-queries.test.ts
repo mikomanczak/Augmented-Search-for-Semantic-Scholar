@@ -91,7 +91,7 @@ test('bulk queries ignore old relevance results and cache only the requested num
   let calls = 0;
   globalThis.fetch = async () => { calls++; return response(['a', 'b', 'c']); };
   await cachedSearch(['fish*'], cache, filters);
-  assert.deepEqual(await cache.get('fish*', filters), [paper('a'), paper('b')]);
+  assert.deepEqual((await cache.get('fish*', filters))?.papers, [paper('a'), paper('b')]);
   await cachedSearch(['fish*'], cache, filters);
   const result = await cachedSearch(['fish*'], cache, new URLSearchParams({ limit: '1' }));
   assert.deepEqual(result.results, [paper('a')]);
@@ -263,7 +263,7 @@ test('corrupt or inaccessible browser storage does not prevent searching', async
     });
     const result = await cachedSearch(['query'], cache);
     assert.deepEqual(result.results, [paper('paper')]);
-    assert.deepEqual(await cache.get('query', new URLSearchParams()), [paper('paper')]);
+    assert.deepEqual((await cache.get('query', new URLSearchParams()))?.papers, [paper('paper')]);
   }
 });
 
