@@ -8,15 +8,11 @@ import { searchQueries, SearchQueryCache, SearchError, type SearchProgress, type
 
 const STORAGE_KEY = 'augmented-search:state:v1';
 
-const EXAMPLE_KEYWORDS = [
+export const EXAMPLE_QUERIES = [
   'battery electric vehicle',
-  'BEV',
   'electric cars',
   'EV battery',
-  'lithium ion battery',
-  'battery technology',
-  'range anxiety',
-];
+].join('\n');
 
 const MOCK_QUERY_RESULTS: QueryResult[] = [
   { query: 'JavaScript', papers: mockResults },
@@ -104,10 +100,10 @@ type PersistedState = {
 };
 
 const DEFAULT_STATE: PersistedState = {
-  keywordText: EXAMPLE_KEYWORDS.join('\n'),
+  keywordText: EXAMPLE_QUERIES,
   fieldsOfStudy: [],
-  startYear: '2010',
-  endYear: '2024',
+  startYear: '',
+  endYear: '',
   openAccessOnly: false,
   minCitations: '',
   publicationTypes: [...PUBLICATION_TYPES],
