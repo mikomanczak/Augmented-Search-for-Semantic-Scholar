@@ -1,5 +1,5 @@
 import { CSSProperties, FormEvent, PointerEvent, useRef, useState } from 'react';
-import { FIELDS_OF_STUDY, PUBLICATION_TYPES, useSearch } from '../context/SearchContext';
+import { EXAMPLE_QUERIES, FIELDS_OF_STUDY, PUBLICATION_TYPES, useSearch } from '../context/SearchContext';
 import HighlightedQueryEditor from './HighlightedQueryEditor';
 import { validateQuery } from '../lib/query-validation';
 import QuerySyntaxHelp from './QuerySyntaxHelp';
@@ -61,6 +61,7 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
               id="keywords"
               value={keywordText}
               keywordCount={keywordCount}
+              hint={keywordText === EXAMPLE_QUERIES ? 'Try these examples or enter your own queries, one per line.' : 'One query per line.'}
               validationError={validationError}
               onChange={setKeywordText}
               placeholder="Enter queries, one per line"

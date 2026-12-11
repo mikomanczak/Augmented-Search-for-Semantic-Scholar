@@ -100,11 +100,12 @@ type Props = {
   onChange: (value: string) => void;
   placeholder?: string;
   keywordCount: number;
+  hint: string;
   validationError?: QueryValidation;
 };
 
-export default function HighlightedQueryEditor({ id, value, onChange, placeholder, keywordCount, validationError }: Props) {
-  const validationId = useId();
+export default function HighlightedQueryEditor({ id, value, onChange, placeholder, keywordCount, hint, validationError }: Props) {
+  const descriptionId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
 
@@ -149,7 +150,7 @@ export default function HighlightedQueryEditor({ id, value, onChange, placeholde
           id={id}
           aria-label="Queries"
           aria-invalid={Boolean(validationError)}
-          aria-describedby={validationError ? validationId : undefined}
+          aria-describedby={descriptionId}
           ref={textareaRef}
           className="query-editor__textarea"
           value={value}
@@ -160,10 +161,12 @@ export default function HighlightedQueryEditor({ id, value, onChange, placeholde
         />
       </div>
       <div className="query-editor__footer">
-        {validationError && (
-          <p className="query-validation" id={validationId} role="alert">
+        {validationError ? (
+          <p className="query-validation" id={descriptionId} role="alert">
             Line {validationError.line}: {validationError.message}
           </p>
+        ) : (
+          <span id={descriptionId}>{hint}</span>
         )}
         <p className="keyword-count" aria-live="polite">
           {keywordCount} {keywordCount === 1 ? 'query' : 'queries'}
