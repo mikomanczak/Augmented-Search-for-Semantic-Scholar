@@ -1015,6 +1015,14 @@ select {
   font-weight: 650;
 }
 
+.search-coverage { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.search-coverage summary { cursor: pointer; }
+.search-coverage ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; }
+.results-papers { scroll-margin-top: 80px; }
+.results-pagination { display: flex; align-items: center; gap: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.results-pagination .secondary-button { padding: 7px 10px; color: inherit; background: transparent; }
+.results-papers > .results-pagination { justify-content: center; margin: 16px 0; }
+
 .results-toolbar {
   display: flex;
   flex-wrap: wrap;

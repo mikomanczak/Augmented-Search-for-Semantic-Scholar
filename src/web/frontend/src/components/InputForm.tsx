@@ -1,6 +1,7 @@
 import { CSSProperties, FormEvent, PointerEvent, useRef, useState } from 'react';
 import { EXAMPLE_QUERIES, FIELDS_OF_STUDY, PUBLICATION_TYPES, useSearch } from '../context/SearchContext';
 import HighlightedQueryEditor from './HighlightedQueryEditor';
+import { MAX_RESULTS_PER_QUERY, RELEVANCE_LIMIT } from '../../../../shared/paper-search';
 import { validateQuery } from '../lib/query-validation';
 import QuerySyntaxHelp from './QuerySyntaxHelp';
 
@@ -12,6 +13,8 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
     keywordText,
     setKeywordText,
     keywordCount,
+    resultLimit,
+    setResultLimit,
     fieldsOfStudy,
     toggleFieldOfStudy,
     clearFieldsOfStudy,
@@ -208,6 +211,16 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
               onChange={event => setMinCitations(event.target.value)}
               placeholder="Any"
             />
+          </div>
+
+          <div className="filter-group">
+            <label className="field-label" htmlFor="result-limit">Results per query</label>
+            <input id="result-limit" type="number" min={1} max={MAX_RESULTS_PER_QUERY} step={1} required
+              value={resultLimit} onChange={event => setResultLimit(event.target.value === '' ? '' : String(event.target.valueAsNumber))}
+              aria-describedby="result-limit-help" />
+            <small id="result-limit-help" className="toggle-description">
+              Up to {RELEVANCE_LIMIT.toLocaleString()} for plain text and {MAX_RESULTS_PER_QUERY.toLocaleString()} for bulk queries.
+            </small>
           </div>
 
           <fieldset className="filter-group publication-types-fieldset">

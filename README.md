@@ -24,6 +24,25 @@ Web client is publicly available at [https://mikomanczak.github.io/Augmented-Sea
 
 ![Explanatory diagram](docs/web-screenshot.jpg)
 
+### Results per query
+
+Set **Results per query** to choose how many distinct papers to retrieve for
+each line before combining the searches. The web app remembers this setting
+and starts at 50. Plain text uses relevance search, which returns at most
+1,000 papers per query. Lines with operators such as `fish | ladder` use bulk
+search in paper ID order. The app allows up to 10,000 papers per bulk query.
+For example, a limit of 1,500 on a mixed search retrieves up to 1,000 papers
+from each plain-text line and 1,500 from each bulk line.
+
+The app follows [Semantic Scholar's offsets and continuation tokens](https://api.semanticscholar.org/api-docs/graphs)
+automatically. Expand **Results per query** on the results screen to see
+retrieved counts, reported matches when available, and which queries reached
+a limit. Bulk totals are estimates. Larger requests may take longer.
+
+Browse 50 papers at a time with **Previous** and **Next**. Sorting and downloads
+use the full retrieved set. Query comparisons include all retrieved papers.
+The similarity map uses the first 500 papers in query order.
+
 Note that this hosted website uses Semantic Scholar without an API key. Semantic Scholar limits unauthenticated users to a shared rate limit of 1,000 requests per second, so searches performed through this website may occasionally fail.
 
 A more reliable way to use the web client is to:
@@ -180,6 +199,12 @@ attempted in the baseline report, and saves recovered PDFs plus an incremental
 `openalex-download-report.json` with the source's version and license metadata.
 
 ## Command Line Interface (CLI)
+
+Run `npm ci` and `npm start` in `src/cli`. The **Results per query** prompt
+defaults to 10 and uses the same limits and pagination as the web app. Each
+successful run appends one CSV row per distinct paper to `output.csv` with
+columns for paper ID, title, year, authors and DOI. Use a fresh file if you
+have an older single-column export.
 
 This tool is also available as a CLI. It's presumably less convenient (and more error prone) for human users but it's easier to use for agentic systems such as Claude Code or OpenAI's Codex. To use with such a tool:
 

@@ -3,6 +3,7 @@ import mockResults from './mock-results.json';
 import mockBrowserResults from './mock-results2 copy.json';
 import mockTypescriptResults from './mock-results3.json';
 import type { QueryResult } from '../lib/query-overlap';
+import { validResultLimit } from '../../../../shared/paper-search';
 import type { RetryProgress } from '../../../../shared/retry.ts';
 import { searchQueries, SearchQueryCache, SearchError, type SearchProgress, type FetchedPaper } from '../lib/search-queries';
 
@@ -91,6 +92,7 @@ export type Paper = {
 
 type PersistedState = {
   keywordText: string;
+  resultLimit: string;
   fieldsOfStudy: FieldOfStudy[];
   startYear: string;
   endYear: string;
@@ -101,6 +103,7 @@ type PersistedState = {
 
 const DEFAULT_STATE: PersistedState = {
   keywordText: EXAMPLE_QUERIES,
+  resultLimit: '50',
   fieldsOfStudy: [],
   startYear: '',
   endYear: '',
@@ -129,6 +132,8 @@ function loadPersistedState(): PersistedState {
       : DEFAULT_STATE.fieldsOfStudy;
     return {
       keywordText: typeof parsed.keywordText === 'string' ? parsed.keywordText : DEFAULT_STATE.keywordText,
+      resultLimit: typeof parsed.resultLimit === 'string' && validResultLimit(parsed.resultLimit)
+        ? parsed.resultLimit : DEFAULT_STATE.resultLimit,
       fieldsOfStudy,
       startYear: typeof parsed.startYear === 'string' ? parsed.startYear : DEFAULT_STATE.startYear,
       endYear: typeof parsed.endYear === 'string' ? parsed.endYear : DEFAULT_STATE.endYear,
@@ -144,7 +149,9 @@ function loadPersistedState(): PersistedState {
 
 type SearchContextValue = {
   keywordText: string;
+  resultLimit: string;
   setKeywordText: (value: string) => void;
+  setResultLimit: (value: string) => void;
   keywords: string[];
   keywordCount: number;
   fieldsOfStudy: FieldOfStudy[];
@@ -180,6 +187,7 @@ const SearchContext = createContext<SearchContextValue | undefined>(undefined);
 export function SearchProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(loadPersistedState, []);
   const [keywordText, setKeywordTextRaw] = useState(isLocalMockMode() ? MOCK_QUERY_RESULTS.map(result => result.query).join('\n') : initial.keywordText);
+  const [resultLimit, setResultLimit] = useState(initial.resultLimit);
   const [fieldsOfStudy, setFieldsOfStudy] = useState<FieldOfStudy[]>(initial.fieldsOfStudy);
   const [startYear, setStartYear] = useState(initial.startYear);
   const [endYear, setEndYear] = useState(initial.endYear);
@@ -213,7 +221,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   };
 
   const search = async () => {
-    if (!keywords.length || isSearching || searchControllerRef.current) return;
+    if (!keywords.length || !validResultLimit(resultLimit) || isSearching || searchControllerRef.current) return;
     const controller = new AbortController();
     searchControllerRef.current = controller;
 
@@ -228,15 +236,20 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     setHasSuccessfulSearch(false);
     try {
       if (isMockResultsEnabled) {
-        const mockQueries = MOCK_QUERY_RESULTS.map(result => ({
-          ...result,
-          papers: result.papers.filter(paper =>
+        const mockQueries = MOCK_QUERY_RESULTS.map(result => {
+          const matches = result.papers.filter(paper =>
             (!startYear || (paper.year != null && paper.year >= Number(startYear))) &&
             (!endYear || (paper.year != null && paper.year <= Number(endYear))) &&
             (!minCitations || (paper.citationCount != null && paper.citationCount >= Number(minCitations))) &&
             (!openAccessOnly || Boolean(paper.openAccessPdf?.url)),
-          ),
-        }));
+          );
+          return {
+            query: result.query,
+            papers: matches.slice(0, Number(resultLimit)),
+            total: matches.length,
+            truncated: matches.length > Number(resultLimit),
+          };
+        });
         setQueryResults(mockQueries);
         setResults([...new Map(mockQueries.flatMap(result => result.papers).map(paper => [paper.paperId, paper])).values()]);
         setHasSuccessfulSearch(true);
@@ -244,7 +257,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       }
 
       const params = new URLSearchParams({
-        limit: '50',
+        limit: resultLimit,
         fields: 'paperId,title,abstract,year,authors,venue,publicationTypes,citationCount,url,openAccessPdf,externalIds',
       });
       if (startYear && endYear) params.set('publicationDateOrYear', `${startYear}:${endYear}`);
@@ -279,6 +292,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     try {
       const payload: PersistedState = {
         keywordText,
+        resultLimit: validResultLimit(resultLimit) ? resultLimit : DEFAULT_STATE.resultLimit,
         fieldsOfStudy,
         startYear,
         endYear,
@@ -290,7 +304,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore quota / access errors
     }
-  }, [keywordText, fieldsOfStudy, startYear, endYear, openAccessOnly, minCitations, publicationTypes]);
+  }, [keywordText, resultLimit, fieldsOfStudy, startYear, endYear, openAccessOnly, minCitations, publicationTypes]);
 
   const setMinCitations = (value: string) => {
     if (value === '') {
@@ -333,6 +347,8 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const value: SearchContextValue = {
     keywordText,
     setKeywordText,
+    resultLimit,
+    setResultLimit,
     keywords,
     keywordCount,
     fieldsOfStudy,

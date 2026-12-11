@@ -1,14 +1,22 @@
 import { useSearch } from '../context/SearchContext';
 import { usesBulkSearch } from '../../../../shared/paper-search.ts';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import Export from './Export';
 import QueryOverlap from './QueryOverlap';
 import TopicMap from './TopicMap';
+
+const PAGE_SIZE = 50;
+const MAP_LIMIT = 500;
 
 type SortOrder = 'relevance' | 'newest' | 'oldest' | 'most-cited' | 'least-cited';
 
 export default function Results() {
   const { keywords, queryResults, results, isMockResultsEnabled } = useSearch();
+  const [page, setPage] = useState(0);
+  const papersRef = useRef<HTMLElement>(null);
+  const pageCount = Math.ceil(results.length / PAGE_SIZE);
+  const start = page * PAGE_SIZE;
+  const topicPapers = useMemo(() => results.slice(0, MAP_LIMIT), [results]);
   const [sortOrder, setSortOrder] = useState<SortOrder>('relevance');
   const [view, setView] = useState<'full' | 'compact'>('full');
   const [isInsightsExpanded, setIsInsightsExpanded] = useState(false);
@@ -39,13 +47,43 @@ export default function Results() {
       .map(({ paper }) => paper);
   }, [results, sortOrder]);
 
+  function changePage(next: number) {
+    setPage(next);
+    papersRef.current?.focus({ preventScroll: true });
+    papersRef.current?.scrollIntoView({ block: 'start' });
+  }
+
+  const pagination = pageCount > 1 && (
+    <nav className="results-pagination" aria-label="Paper pages">
+      <button type="button" className="secondary-button" disabled={page === 0}
+        onClick={() => changePage(page - 1)}>Previous</button>
+      <span aria-live="polite">
+        {start + 1}–{Math.min(start + PAGE_SIZE, results.length)} of {results.length}
+      </span>
+      <button type="button" className="secondary-button" disabled={page + 1 === pageCount}
+        onClick={() => changePage(page + 1)}>Next</button>
+    </nav>
+  );
+
   return (
     <section className="results-view">
       <div className="results-overview">
         <header className="results-header">
           <div className="results-header__summary">
             <h1>Search results</h1>
-            <p>{queryResults.length || keywords.length} queries combined · Showing {results.length} papers</p>
+            <p>{queryResults.length || keywords.length} {queryResults.length === 1 ? 'query' : 'queries'} · {results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</p>
+            <details className="search-coverage">
+              <summary>Results per query{queryResults.some(result => result.truncated) && ' · Limit reached'}</summary>
+              <ul>
+                {queryResults.map(({ query, papers, total, truncated }, index) => (
+                  <li key={index}>
+                    <strong>{query}</strong> · {papers.length.toLocaleString()} retrieved
+                    {total !== undefined && ` of ${usesBulkSearch(query) ? 'about ' : ''}${total.toLocaleString()} matches`}
+                    {truncated && ' · Limit reached'}
+                  </li>
+                ))}
+              </ul>
+            </details>
             {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
           </div>
           <Export papers={results} />
@@ -92,7 +130,8 @@ export default function Results() {
               )}
               {openedInsights.topics && results.length > 0 && (
                 <div className="results-insights" hidden={activeInsight !== 'topics'}>
-                  <TopicMap key={results.map(paper => paper.paperId).join(',')} papers={results} queries={queryResults} isMock={isMockResultsEnabled} />
+                  {results.length > MAP_LIMIT && <p>The map shows the first {MAP_LIMIT} papers in query order.</p>}
+                  <TopicMap papers={topicPapers} queries={queryResults} isMock={isMockResultsEnabled} />
                 </div>
               )}
             </div>
@@ -112,12 +151,13 @@ export default function Results() {
           </button>
         )}
       </div>
-      <section className="results-papers" aria-label="Papers">
+      <section className="results-papers" aria-label="Papers" ref={papersRef} tabIndex={-1}>
         {results.length === 0 && (
           <p className="results-message">No papers found. Try changing your query or filters.</p>
         )}
         {results.length > 0 && (
           <div className="results-toolbar" role="group" aria-label="Search result controls">
+            {pagination}
             <div className="results-toolbar__controls">
               <div className="results-view-switch" role="group" aria-label="Results view">
                 <button type="button" aria-pressed={view === 'full'} onClick={() => setView('full')}>Full view</button>
@@ -127,7 +167,7 @@ export default function Results() {
                 <select
                   aria-label="Sort by"
                   value={sortOrder}
-                  onChange={event => setSortOrder(event.target.value as SortOrder)}
+                  onChange={event => { setSortOrder(event.target.value as SortOrder); setPage(0); }}
                 >
                   <option value="relevance">Sort: {queryResults.some(({ query }) => usesBulkSearch(query)) ? 'Query order' : 'Relevance'}</option>
                   <option value="newest">Sort: Publication date (newest)</option>
@@ -140,7 +180,7 @@ export default function Results() {
           </div>
         )}
         <div className="paper-list">
-          {sortedResults.map(paper => (
+          {sortedResults.slice(start, start + PAGE_SIZE).map(paper => (
             <article className="paper-card" key={paper.paperId}>
               <div className="paper-heading">
                 <h3>{paper.url ? <a href={paper.url} target="_blank" rel="noreferrer">{paper.title}</a> : paper.title}</h3>
@@ -189,6 +229,7 @@ export default function Results() {
             </article>
           ))}
         </div>
+        {pagination}
       </section>
     </section>
   );
