@@ -1,4 +1,5 @@
 import { useSearch } from '../context/SearchContext';
+import { usesBulkSearch } from '../../../../shared/paper-search.ts';
 import { Fragment, useMemo, useState } from 'react';
 import Export from './Export';
 import QueryOverlap from './QueryOverlap';
@@ -128,7 +129,7 @@ export default function Results() {
                   value={sortOrder}
                   onChange={event => setSortOrder(event.target.value as SortOrder)}
                 >
-                  <option value="relevance">Sort: Relevance</option>
+                  <option value="relevance">Sort: {queryResults.some(({ query }) => usesBulkSearch(query)) ? 'Query order' : 'Relevance'}</option>
                   <option value="newest">Sort: Publication date (newest)</option>
                   <option value="oldest">Sort: Publication date (oldest)</option>
                   <option value="most-cited">Sort: Citation count (highest)</option>

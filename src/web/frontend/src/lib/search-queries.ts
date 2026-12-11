@@ -1,4 +1,5 @@
 import { fetchWithRetry, type RetryProgress } from '../../../../shared/retry.ts';
+import { paperSearchUrl } from '../../../../shared/paper-search.ts';
 import type { Paper } from '../context/SearchContext';
 import type { QueryResult } from './query-overlap';
 
@@ -116,9 +117,9 @@ export class SearchQueryCache {
 
   private key(query: string, filters: URLSearchParams): string {
     const params = new URLSearchParams(filters);
-    params.set('query', query);
     params.sort();
-    return params.toString();
+    // Include both the endpoint and the local cap, even for bulk requests.
+    return JSON.stringify([paperSearchUrl(query, params), filters.get('limit')]);
   }
 
   async get(query: string, filters: URLSearchParams): Promise<Paper[] | undefined> {
@@ -169,9 +170,7 @@ export async function searchQueries(
     let papers = cache ? await cache.get(query, filters) : undefined;
     signal?.throwIfAborted();
     if (papers === undefined) {
-      const params = new URLSearchParams(filters);
-      params.set('query', query);
-      const response = await fetchWithRetry(`https://api.semanticscholar.org/graph/v1/paper/search?${params}`, {
+      const response = await fetchWithRetry(paperSearchUrl(query, filters), {
         signal,
         headers: apiKey ? { 'x-api-key': apiKey } : undefined,
       }, onRetry);
@@ -180,7 +179,8 @@ export async function searchQueries(
       const payload = await response.json() as { data?: Paper[] };
       signal?.throwIfAborted();
       if (!Array.isArray(payload.data)) throw new Error('Semantic Scholar returned invalid search results. Please try again.');
-      papers = payload.data;
+      const limit = filters.get('limit');
+      papers = limit === null ? payload.data : payload.data.slice(0, Number(limit));
       if (cache) await cache.set(query, filters, papers);
       signal?.throwIfAborted();
     }

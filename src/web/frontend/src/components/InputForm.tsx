@@ -1,6 +1,7 @@
 import { CSSProperties, FormEvent, PointerEvent, useRef, useState } from 'react';
 import { FIELDS_OF_STUDY, PUBLICATION_TYPES, useSearch } from '../context/SearchContext';
-import HighlightedQueryEditor, { validateQuery } from './HighlightedQueryEditor';
+import HighlightedQueryEditor from './HighlightedQueryEditor';
+import { validateQuery } from '../lib/query-validation';
 import QuerySyntaxHelp from './QuerySyntaxHelp';
 
 export default function InputForm({ onSearch, isSearching }: { onSearch: () => void; isSearching: boolean }) {
