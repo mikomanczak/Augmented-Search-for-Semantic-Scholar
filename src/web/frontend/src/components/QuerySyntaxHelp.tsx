@@ -12,7 +12,7 @@ const OPERATORS = [
 ];
 
 const EXAMPLES = [
-  ['fish ladder', 'both “fish” and “ladder”'],
+  ['fish + ladder', 'both “fish” and “ladder”'],
   ['fish -ladder', '“fish” without “ladder”'],
   ['fish | ladder', '“fish” or “ladder”'],
   ['"fish ladder"', 'exact phrase “fish ladder”'],
@@ -100,7 +100,7 @@ export default function QuerySyntaxHelp({
       </div>
       {!isCollapsed && (
         <div className="syntax-help__content">
-          <p className="syntax-heading">Queries support the following syntax:</p>
+          <p className="syntax-heading">Plain text uses relevance search. Lines with operators use bulk search in paper ID order.</p>
           <SyntaxList items={OPERATORS} />
           <p className="syntax-examples-heading">Examples:</p>
           <SyntaxList items={EXAMPLES} />
