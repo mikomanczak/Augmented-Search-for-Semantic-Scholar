@@ -1,6 +1,7 @@
 import fs from 'fs';
 import axios from 'axios';
 import * as fastcsv from 'fast-csv';
+import { paperSearchUrl } from '../shared/paper-search';
 
 interface Author {
   name: string;
@@ -33,8 +34,10 @@ function getAuthorsNames(listOfAuthors: Author[]): string {
 
 async function searchForPaper(keyword: string, csvStream: fastcsv.CsvFormatterStream<fastcsv.FormatterRow, fastcsv.FormatterRow>, apiKey?: string): Promise<void> {
   console.log('searching for keyword: ' + keyword + '...');
-  const response = await axios.get(`https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(keyword)}&offset=0&limit=10`, { headers: authHeaders(apiKey) });
-  const listOfPapers: Paper[] = response.data.data;
+  const limit = 10;
+  const url = paperSearchUrl(keyword, new URLSearchParams({ limit: String(limit) }));
+  const response = await axios.get(url, { headers: authHeaders(apiKey) });
+  const listOfPapers: Paper[] = response.data.data.slice(0, limit);
   for (const paper of listOfPapers) {
     if (alreadySavedPapers.has(paper.paperId)) { continue; }
     csvStream.write([paper.paperId]);
