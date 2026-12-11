@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
+import { validateQuery } from '../src/lib/query-validation.ts';
 import { searchQueries, SearchQueryCache, SearchError, type SearchProgress, type FetchedPaper } from '../src/lib/search-queries.ts';
 
 const originalFetch = globalThis.fetch;
@@ -16,7 +17,12 @@ test('searches each query with the same filters and waits for all responses befo
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
     calls.push(url.searchParams.get('query')!);
-    for (const [name, value] of filters) assert.equal(url.searchParams.get(name), value);
+    assert.equal(url.pathname, '/graph/v1/paper/search/bulk');
+    assert.equal(url.searchParams.has('limit'), false);
+    assert.equal(url.searchParams.get('openAccessPdf'), '');
+    for (const [name, value] of filters) {
+      if (name !== 'limit' && name !== 'openAccessPdf') assert.equal(url.searchParams.get(name), value);
+    }
     assert.deepEqual(init?.headers, { 'x-api-key': 'test-key' });
     return calls.length === 1 ? response(['shared', 'first']) : new Promise(resolve => { finishLast = resolve; });
   };
@@ -43,6 +49,53 @@ test('searches each query with the same filters and waits for all responses befo
   assert.deepEqual(result.results.map(p => p.paperId), ['shared', 'first', 'second']);
   assert.deepEqual(fetchedPapers.at(-1), ['shared', 'first', 'second'].map(paper));
   assert.equal(filters.has('query'), false);
+  assert.equal(filters.get('openAccessPdf'), 'true');
+  assert.equal(filters.get('limit'), '50');
+});
+
+test('routes each line independently and preserves operators through URL encoding', async () => {
+  const plain = ['battery electric vehicle', 'BEV', 'lithium-ion battery'];
+  const advanced = ['fish + ladder', 'fish -ladder', 'fish | ladder', '"fish ladder"',
+    'fish*', '(fish ladder) | outflow', 'fish~', '"fish ladder"~3', '-review'];
+  const queries = [...advanced, ...plain];
+  assert.equal(validateQuery(queries.join('\n')), null);
+  const filters = new URLSearchParams({ limit: '2', offset: '0' });
+  const calls: string[] = [];
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    const query = url.searchParams.get('query')!;
+    calls.push(query);
+    const bulk = advanced.includes(query);
+    assert.equal(url.pathname, bulk ? '/graph/v1/paper/search/bulk' : '/graph/v1/paper/search');
+    assert.equal(url.searchParams.get('limit'), bulk ? null : '2');
+    assert.equal(url.searchParams.get('offset'), bulk ? null : '0');
+    return response(bulk ? ['a', 'b', 'c'] : ['d']);
+  };
+  const { results } = await searchQueries(queries, filters);
+  assert.deepEqual(calls, queries);
+  assert.deepEqual(results.map(paper => paper.paperId), ['a', 'b', 'd']);
+});
+
+test('rejects unfinished expressions on the correct input line', () => {
+  for (const query of ['fish |', '(fish ladder', '"fish ladder', 'fish + | ladder']) {
+    assert.equal(validateQuery('electric cars\n' + query)?.line, 2);
+  }
+});
+
+test('bulk queries ignore old relevance results and cache only the requested number of papers', async () => {
+  const filters = new URLSearchParams({ limit: '2' });
+  const cache = new SearchQueryCache(10000, 100, {
+    load: async () => [['limit=2&query=fish*', { expiresAt: Date.now() + 10000, papers: [paper('stale')] }]],
+    save: async () => {},
+  });
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return response(['a', 'b', 'c']); };
+  await cachedSearch(['fish*'], cache, filters);
+  assert.deepEqual(await cache.get('fish*', filters), [paper('a'), paper('b')]);
+  await cachedSearch(['fish*'], cache, filters);
+  const result = await cachedSearch(['fish*'], cache, new URLSearchParams({ limit: '1' }));
+  assert.deepEqual(result.results, [paper('a')]);
+  assert.equal(calls, 2);
 });
 
 test('a later failed query rejects the entire search without returning partial results', async () => {
