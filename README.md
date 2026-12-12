@@ -24,7 +24,7 @@ Limitation 1: The hosted website uses Semantic Scholar without an API key. Seman
 
 Limitation 2: Downloading open-access articles on the server and serving them to the browser would require a significant bandwith which would make hosting very expensive. Current backend limitation is set to 5GB per month.
 
-Both limitation can be solved by running Augmented-Search-for-Semantic-Scholar locally (see documentation below).
+Both limitation can be solved by running Augmented-Search locally (see documentation below).
 
 ## Documnetation
 
