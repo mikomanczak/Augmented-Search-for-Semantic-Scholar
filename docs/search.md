@@ -44,10 +44,21 @@ searches. Larger requests may take longer. Expand **Results per query** on the
 results screen to see retrieved counts, reported matches when available and which
 lines reached a limit. Bulk totals are estimates.
 
+## Compare three queries
+
+Run exactly three queries and open **Show insights → Compare queries**.
+The [animated example](../README.md#what-did-each-query-add) shows how a new
+search term can uncover papers that the other two missed.
+
+- In the **Venn diagram**, select a number to preview up to three titles in that exact region. The outer regions show papers found by just one query. A two-way overlap excludes papers found by all three. The center shows papers found by all three.
+- In the **Overlap matrix**, select a diagonal cell to see the total for one query. Select a pair of different queries to see everything they share, including papers found by the third query.
+
+Both views count all retrieved papers, including those on other pages. If a
+query reached its limit, increasing it may change how much overlap you see.
+
 ## Inspect and export results
 
 - **Previous** and **Next** move through 50 papers at a time. Sorting by date or citation count applies to the whole retrieved list.
-- **Show insights → Compare queries** is available for exactly three queries. Select a count in the Venn diagram to inspect shared papers or papers unique to one search. The diagram uses all retrieved results.
 - **Show insights → Similar papers** maps up to the first 500 papers in query order. Select a dot to explore its closest matches.
 - **Download → Paper metadata** exports all retrieved pages for **All queries** or a single query. Choose CSV for spreadsheets, JSON for processing or BibTeX for a reference manager. The merged files are named `search-results.csv`, `search-results.json` or `search-results.bib`. Single-query filenames start with the query number, such as `query-2-`.
 - **Download → Full-text PDFs** has its own query selector. See [PDF downloads](pdfs.md) for the ZIP contents and failure report.

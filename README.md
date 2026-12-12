@@ -1,14 +1,20 @@
 # Augmented Search for Semantic Scholar
 
-**Run several searches in one go and get one list of unique papers.**
+**Search multiple phrases, see where the results overlap and export one list of unique papers.**
 
-Searching for `electric cars` and `EV battery` can turn up the same paper twice.
-Augmented Search runs each query separately, then keeps one result per Semantic Scholar paper ID.
-You can see what each query added without comparing spreadsheets by hand.
+Augmented Search runs each query separately and keeps one result per Semantic Scholar paper ID.
+With exactly three queries, an **interactive Venn diagram** shows which papers they share and which ones only a single query found.
 
 **[Open the web app ↗](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)** · [Use the CLI](docs/cli.md) · [Run locally](docs/setup.md)
 
 ![Example of three queries returning nine matches. Papers A, B and C each appear twice, leaving six unique papers.](docs/images/merge.gif)
+
+## What did each query add?
+
+In this example, `EV battery` finds three papers. Two also appear under `battery electric vehicle`, but only `EV battery` finds paper F.
+In the app, select a number in the [Venn diagram](docs/search.md#compare-three-queries) to preview the papers in that region.
+
+![Animated Venn diagram showing papers A and C shared by two searches, papers D and E unique to electric cars, and paper F unique to EV battery.](docs/images/venn.gif)
 
 ## Try a search
 
@@ -22,12 +28,12 @@ EV battery
 ```
 
 1. Set **Results per query** to `3` for a quick test, then select **Start Search**.
-2. Check the unique paper count. With exactly three queries, open **Show insights → Compare queries** and select a number in the Venn diagram to see which papers overlap.
+2. Open **Show insights → Compare queries**. Select a count in an overlap, then one outside it to see what a single query added.
 3. Open **Download**. Under **Paper metadata**, keep **All queries**, choose CSV, JSON or BibTeX, then select **Download metadata**.
 
 ![Illustrated walkthrough showing how to run three searches and download the merged list as search-results.bib.](docs/images/walkthrough.gif)
 
-*Both animations use example counts. Live results will vary.*
+*The animations use example counts. Live results will vary.*
 
 ## Guides
 
