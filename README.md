@@ -32,14 +32,18 @@ electric cars
 EV battery
 ```
 
-1. Set **Results per query** to `3` for a quick test, then select **Start Search**.
-2. Open **Show insights → Compare queries**. Select a count in an overlap, then one outside it to see what a single query added.
+1. Set **Results per query** to `50`, then select **Start Search**.
+2. Open **Show insights → Compare queries**. Select a count outside the overlaps to see what one query added. Select an intersection to preview shared papers.
 3. Open **Download**. Under **Paper metadata**, keep **All queries**, choose CSV, JSON or BibTeX, then select **Download metadata**.
 4. Optionally, select **Download PDFs** under **Full-text PDFs** to save the available articles in a separate ZIP.
 
-![Illustrated walkthrough showing how to run three searches and download the merged list as search-results.bib.](docs/images/walkthrough.gif)
+### Full-screen walkthrough
 
-*The animations use example counts. Live results will vary.*
+In this run, the three searches returned 150 matches. Two queries found the same paper, leaving **149 unique papers** to export as BibTeX. Live results can vary.
+
+[![Full app window showing query entry, search progress, 149 unique papers, the interactive Venn diagram and the BibTeX download.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
+
+[Watch at full size (1280 × 720)](docs/images/walkthrough.gif)
 
 ## Guides
 
