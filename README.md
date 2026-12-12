@@ -12,11 +12,9 @@ Exploratory research (or constructing a RAG) often requires performing multiple 
 ## Solution
 
 This tool automates the process by:
-- UI to enter all queries at once
-- Searching Semantic Scholar for each phrase
-- Combining all results
-- Removing duplicates
-- Returning a single, clean list
+- procidink an IDE-like UI to enter all queries at once
+- Combining and deduplicating results
+- [optional] automated attempts to download all open-access papers. PDF retrieval starts with the open-access URL provided by Semantic Scholar. If it is unavailable, the service checks matching arXiv, PMC, and OpenAlex sources.
 
 [![Three bulk searches return nine matches. Papers A, B and C each appear twice. Export the six unique papers as CSV, JSON or BibTeX and optionally download available open-access PDFs as a ZIP.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
 
