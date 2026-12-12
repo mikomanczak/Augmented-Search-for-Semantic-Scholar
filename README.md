@@ -12,13 +12,6 @@ Download the full results list as **CSV, JSON or BibTeX**. If you also want the 
 
 **[Open the web app ↗](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)** · [Use the CLI](docs/cli.md) · [Run locally](docs/setup.md)
 
-## What did each query add?
-
-In this example, `EV battery` finds three papers. Two also appear under `battery electric vehicle`, but only `EV battery` finds paper F.
-In the app, select a number in the [Venn diagram](docs/search.md#compare-three-queries) to preview the papers in that region.
-
-![Animated Venn diagram showing papers A and C shared by two searches, papers D and E unique to electric cars, and paper F unique to EV battery.](docs/images/venn.gif)
-
 ## Try a search
 
 Open the web app on a computer. No installation or API key is required.
