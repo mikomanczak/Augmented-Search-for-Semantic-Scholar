@@ -13,7 +13,7 @@ Exploratory research (or constructing a RAG) often requires performing multiple 
 
 This tool automates the process by:
 - providing an IDE-like UI to enter all queries at once
-- Combining and deduplicating results
+- combining and deduplicating results
 - [optional] automated PDF retrieval for open-access articles
 
 [![Three bulk searches return nine matches. Papers A, B and C each appear twice. Export the six unique papers as CSV, JSON or BibTeX and optionally download available open-access PDFs as a ZIP.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
