@@ -1,6 +1,6 @@
 # Augmented Search for Semantic Scholar
 
-[![Open the app to search up to 10,000 papers per bulk query and download available open-access PDFs in one ZIP.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
+[![Open the app to run bulk searches and download all results as CSV, JSON or BibTeX. Available open-access PDFs are an optional ZIP download.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
 
 **Search multiple phrases, see where the results overlap and export one list of unique papers.**
 
@@ -8,7 +8,7 @@ Augmented Search runs each query separately and keeps one result per Semantic Sc
 With exactly three queries, an **interactive Venn diagram** shows which papers they share and which ones only a single query found.
 
 Use [bulk queries](docs/search.md#how-many-papers-will-i-get) such as `"electric cars"` or `EV + battery` to retrieve up to 10,000 papers per query.
-Choose **Download → Download PDFs** to save [available open-access papers in one ZIP](docs/pdfs.md).
+Download the full results list as **CSV, JSON or BibTeX**. If you also want the full texts, download [available open-access PDFs as a separate ZIP](docs/pdfs.md).
 
 **[Open the web app ↗](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)** · [Use the CLI](docs/cli.md) · [Run locally](docs/setup.md)
 
@@ -35,6 +35,7 @@ EV battery
 1. Set **Results per query** to `3` for a quick test, then select **Start Search**.
 2. Open **Show insights → Compare queries**. Select a count in an overlap, then one outside it to see what a single query added.
 3. Open **Download**. Under **Paper metadata**, keep **All queries**, choose CSV, JSON or BibTeX, then select **Download metadata**.
+4. Optionally, select **Download PDFs** under **Full-text PDFs** to save the available articles in a separate ZIP.
 
 ![Illustrated walkthrough showing how to run three searches and download the merged list as search-results.bib.](docs/images/walkthrough.gif)
 
