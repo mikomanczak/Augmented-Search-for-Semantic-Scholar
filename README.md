@@ -24,22 +24,12 @@ Limitation 1: The hosted website uses Semantic Scholar without an API key. Seman
 
 Limitation 2: Downloading open-access articles on the server and serving them to the browser would require a significant bandwith which would make hosting very expensive. Current backend limitation is set to 5GB per month.
 
-Both limitation can be solved by running Augmented-Search-for-Semantic-Scholar locally:
+Both limitation can be solved by running Augmented-Search-for-Semantic-Scholar locally (see documentation below).
 
-1. [Request an API key](https://www.semanticscholar.org/product/api#api-key)
-2. Clone this repository
-3. Put your API key in `src/web/.env`
-4. Make sure you have Node.js installed
-5. Start the project with follwing command: 
+## Documnetation
 
-## Guides
-
-| I want to… | Guide |
-| --- | --- |
-| Refine a search or see why a query hit its limit | [Query syntax, filters and results](docs/search.md) |
-| Search from a saved list of terms | [Command line and CSV or JSON input](docs/cli.md) |
-| Save available full texts and check missing files | [Open-access PDFs and download reports](docs/pdfs.md) |
-| Use my own API key or run the web app locally | [Setup, testing and deployment](docs/setup.md) |
+- [How to run web app locally with your own API keys](docs/setup.md)
+- [How to use CLI](docs/cli.md)
 
 ## Use cases
 
