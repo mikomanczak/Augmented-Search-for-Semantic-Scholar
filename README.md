@@ -1,6 +1,6 @@
 # Augmented Search for Semantic Scholar
 
-[![Open the app to run bulk searches and download all results as CSV, JSON or BibTeX. Available open-access PDFs are an optional ZIP download.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
+[![Three bulk searches return nine matches. Papers A, B and C each appear twice. Export the six unique papers as CSV, JSON or BibTeX and optionally download available open-access PDFs as a ZIP.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
 
 **Search multiple phrases, see where the results overlap and export one list of unique papers.**
 
@@ -11,8 +11,6 @@ Use [bulk queries](docs/search.md#how-many-papers-will-i-get) such as `"electric
 Download the full results list as **CSV, JSON or BibTeX**. If you also want the full texts, download [available open-access PDFs as a separate ZIP](docs/pdfs.md).
 
 **[Open the web app ↗](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)** · [Use the CLI](docs/cli.md) · [Run locally](docs/setup.md)
-
-![Example of three queries returning nine matches. Papers A, B and C each appear twice, leaving six unique papers.](docs/images/merge.gif)
 
 ## What did each query add?
 
