@@ -41,6 +41,6 @@ Both limitation can be solved by running Augmented-Search-for-Semantic-Scholar l
 | Save available full texts and check missing files | [Open-access PDFs and download reports](docs/pdfs.md) |
 | Use my own API key or run the web app locally | [Setup, testing and deployment](docs/setup.md) |
 
-## Research
+## Use cases
 
-An early version of this tool was used in [*Methodology for AI-Based Search Strategy of Scientific Papers: Exemplary Search for Hybrid and Battery Electric Vehicles in the Semantic Scholar Database*](https://www.mdpi.com/2304-6775/12/4/49). I sincerely thank the authors for their voluntary acknowledgment.
+An early version of this tool was used in [*Methodology for AI-Based Search Strategy of Scientific Papers: Exemplary Search for Hybrid and Battery Electric Vehicles in the Semantic Scholar Database*](https://www.mdpi.com/2304-6775/12/4/49). I thank the authors for the acknowledgment.  
