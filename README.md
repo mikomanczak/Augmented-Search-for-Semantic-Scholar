@@ -1,6 +1,22 @@
 [![Run three queries, open Download and export all 149 unique papers as BibTeX.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
 
-# Augmented-Search-for-Semantic-Scholar
+## Context
+
+[Semantic Scholar](https://www.semanticscholar.org/) is an open-access academic search engine developed by the Allen Institute for AI. 
+It helps researchers discover relevant papers and explore citations.
+
+## Problem
+
+Exploratory research (or constructing a RAG) often requires performing multiple searches for multiple phrases. Doing this can be time consuming and also results in overlapping results (duplicates).
+
+## Solution
+
+This tool automates the process by:
+- UI to enter all queries at once
+- Searching Semantic Scholar for each phrase
+- Combining all results
+- Removing duplicates
+- Returning a single, clean list
 
 [![Three bulk searches return nine matches. Papers A, B and C each appear twice. Export the six unique papers as CSV, JSON or BibTeX and optionally download available open-access PDFs as a ZIP.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
 
