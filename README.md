@@ -1,5 +1,7 @@
 [![Run three queries, open Download and export all 149 unique papers as BibTeX.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
 
+# Augmented-Search-for-Semantic-Scholar
+
 [![Three bulk searches return nine matches. Papers A, B and C each appear twice. Export the six unique papers as CSV, JSON or BibTeX and optionally download available open-access PDFs as a ZIP.](docs/images/bulk.gif)](https://mikomanczak.github.io/Augmented-Search-for-Semantic-Scholar/)
 
 ## Guides
