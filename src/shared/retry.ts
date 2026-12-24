@@ -76,7 +76,7 @@ export function retryOn429<T extends { status: number }>(
   return retryRequest(request, retryAfter, signal, onRetry);
 }
 
-/** For replayable search/embedding requests, including browser-hidden HTTP failures. */
+/** For replayable search requests, including browser-hidden HTTP failures. */
 export function fetchWithRetry(url: string, init: RequestInit = {}, onRetry?: (progress: RetryProgress) => void): Promise<Response> {
   return retryRequest(() => fetch(url, init), response => response.headers.get('Retry-After'), init.signal ?? undefined, onRetry, true);
 }

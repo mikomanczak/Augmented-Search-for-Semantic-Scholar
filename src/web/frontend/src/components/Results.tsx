@@ -3,10 +3,8 @@ import { usesBulkSearch } from '../../../../shared/paper-search.ts';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import Export from './Export';
 import QueryOverlap from './QueryOverlap';
-import TopicMap from './TopicMap';
 
 const PAGE_SIZE = 50;
-const MAP_LIMIT = 500;
 
 type SortOrder = 'relevance' | 'newest' | 'oldest' | 'most-cited' | 'least-cited';
 
@@ -17,20 +15,8 @@ export default function Results() {
   const papersRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(results.length / PAGE_SIZE);
   const start = page * PAGE_SIZE;
-  const topicPapers = useMemo(() => results.slice(0, MAP_LIMIT), [results]);
   const [sortOrder, setSortOrder] = useState<SortOrder>('relevance');
   const [view, setView] = useState<'full' | 'compact'>('full');
-  const [isInsightsExpanded, setIsInsightsExpanded] = useState(false);
-  const [activeInsight, setActiveInsight] = useState<'overlap' | 'topics' | null>(null);
-  const [openedInsights, setOpenedInsights] = useState({ overlap: false, topics: false });
-  const insightTabs = [
-    ...(queryResults.length === 3 ? [{ id: 'overlap' as const, label: 'Compare queries' }] : []),
-    { id: 'topics' as const, label: 'Similar papers' },
-  ];
-  const selectInsight = (id: 'overlap' | 'topics' | null) => {
-    setActiveInsight(id);
-    if (id) setOpenedInsights(current => ({ ...current, [id]: true }));
-  };
   const sortedResults = useMemo(() => {
     if (sortOrder === 'relevance') return results;
     return results
@@ -75,19 +61,6 @@ export default function Results() {
             <span>from {queryCount} {queryCount === 1 ? 'query' : 'queries'}</span>
             {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
           </div>
-          {results.length > 0 && (
-            <button className="results-overview__toggle" type="button"
-              aria-expanded={isInsightsExpanded} aria-controls="results-insights-section"
-              onClick={() => {
-                if (!isInsightsExpanded && !activeInsight) selectInsight(insightTabs[0].id);
-                setIsInsightsExpanded(expanded => !expanded);
-              }}>
-              <span>{isInsightsExpanded ? 'Hide insights' : 'Show insights'}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d={isInsightsExpanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
-              </svg>
-            </button>
-          )}
         </header>
         <div className="results-overview__body">
           <section className="search-coverage">
@@ -117,52 +90,13 @@ export default function Results() {
           <Export papers={results} />
         </div>
         {results.length > 0 && (
-          <section className="results-explore" id="results-insights-section" hidden={!isInsightsExpanded} aria-labelledby="results-explore-heading">
-            <div className="results-explore__header">
-              <h2 id="results-explore-heading">Results insights</h2>
-
-            </div>
-            <div className="results-explore__tabs" role="tablist" aria-label="Results insights">
-              {insightTabs.map(({ id, label }, index) => (
-                <button key={id} id={`results-tab-${id}`} type="button" role="tab"
-                  aria-selected={activeInsight === id} aria-controls="results-workspace"
-                  tabIndex={activeInsight === id || (activeInsight === null && index === 0) ? 0 : -1}
-                  onClick={() => selectInsight(id)}
-                  onKeyDown={event => {
-                    let nextIndex;
-                    if (event.key === 'ArrowRight') nextIndex = (index + 1) % insightTabs.length;
-                    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + insightTabs.length) % insightTabs.length;
-                    else if (event.key === 'Home') nextIndex = 0;
-                    else if (event.key === 'End') nextIndex = insightTabs.length - 1;
-                    else return;
-                    event.preventDefault();
-                    selectInsight(insightTabs[nextIndex].id);
-                    document.getElementById(`results-tab-${insightTabs[nextIndex].id}`)?.focus();
-                  }}>{label}</button>
-              ))}
-            </div>
-            <p className="results-explore__hint">{activeInsight === 'overlap'
-              ? 'See which papers your queries share. Select a count to inspect the overlap.'
-              : activeInsight === 'topics'
-                ? 'Find related papers on the map. Select a dot to see a paper and its nearest matches.'
-                : queryResults.length === 3
-                  ? 'Browse the papers below, compare your queries, or explore related papers on a map.'
-                  : 'Browse the papers below or explore related papers on a map.'}</p>
-            <div id="results-workspace" role={results.length > 0 && activeInsight ? 'tabpanel' : undefined}
-              aria-labelledby={results.length > 0 && activeInsight ? `results-tab-${activeInsight}` : undefined}
-              tabIndex={results.length > 0 && activeInsight ? 0 : undefined}>
-              {queryResults.length === 3 && openedInsights.overlap && (
-                <div className="results-insights" hidden={activeInsight !== 'overlap'}>
-                  <QueryOverlap queries={queryResults} />
-                </div>
-              )}
-              {openedInsights.topics && results.length > 0 && (
-                <div className="results-insights" hidden={activeInsight !== 'topics'}>
-                  {results.length > MAP_LIMIT && <p>The map shows the first {MAP_LIMIT} papers in query order.</p>}
-                  <TopicMap papers={topicPapers} queries={queryResults} isMock={isMockResultsEnabled} />
-                </div>
-              )}
-            </div>
+          <section className="results-explore" aria-labelledby="results-explore-heading">
+            <h2 id="results-explore-heading">Results insights</h2>
+            {queryResults.length === 3 ? (
+              <QueryOverlap queries={queryResults} />
+            ) : (
+              <p className="results-explore__hint">Run exactly three queries to see which papers they share.</p>
+            )}
           </section>
         )}
       </div>
