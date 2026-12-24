@@ -64,7 +64,7 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
               id="keywords"
               value={keywordText}
               keywordCount={keywordCount}
-              hint={keywordText === EXAMPLE_QUERIES ? 'Try these examples or enter your own queries, one per line.' : 'One query per line.'}
+              hint={keywordText === EXAMPLE_QUERIES ? 'Try these examples or enter your own queries, one per line.' : undefined}
               validationError={validationError}
               onChange={setKeywordText}
               placeholder="Enter queries, one per line"
