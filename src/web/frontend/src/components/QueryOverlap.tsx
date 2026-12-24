@@ -23,10 +23,7 @@ export default function QueryOverlap({ queries }: { queries: QueryResult[] }) {
 
   return (
     <section className="query-overlap" aria-label="Query result overlap">
-      <div className="query-overlap__heading">
-        <div><h3>How your queries connect</h3><p>Explore unique and shared papers across three queries.</p></div>
-        <span>{overlap.total} unique <span aria-hidden="true">·</span> {overlap.shared} shared</span>
-      </div>
+      <h2>Query overlap <span>{overlap.shared.toLocaleString()} shared {overlap.shared === 1 ? 'paper' : 'papers'}</span></h2>
       <div className="query-overlap__body">
         <figure className="query-overlap__figure">
           <svg viewBox="0 0 400 330" role="group" aria-label="Venn diagram of exact paper counts. Select a region to explore it.">
@@ -59,7 +56,6 @@ export default function QueryOverlap({ queries }: { queries: QueryResult[] }) {
                 <text key={query} className={`query-overlap__label query-overlap__label--${index}`} x={x} y={y}>
                   <title>{query}: {overlap.matrix[index][index]} total papers</title>
                   <tspan x={x}>{query}</tspan>
-                  <tspan className="query-overlap__label-total" x={x} dy="14">{overlap.matrix[index][index]} papers</tspan>
                 </text>
               );
             })}
@@ -82,8 +78,7 @@ export default function QueryOverlap({ queries }: { queries: QueryResult[] }) {
         </figure>
         <div className="query-overlap__aside">
           <div className="query-overlap__matrix">
-            <h3>Overlap matrix</h3>
-            <table>
+            <table aria-label="Overlap matrix">
               <thead>
                 <tr><td />{queries.map(({ query }) => <th scope="col" key={query}>{query}</th>)}</tr>
               </thead>
@@ -117,14 +112,14 @@ export default function QueryOverlap({ queries }: { queries: QueryResult[] }) {
             </table>
           </div>
           <div className="query-overlap__detail" id="query-overlap-detail" aria-live="polite">
-            <span className="query-overlap__eyebrow">Selected intersection</span>
-            <h3>{label(selection.mask)}</h3>
-            <p>{selectedPapers.length} {selectedPapers.length === 1 ? 'paper' : 'papers'} {selection.exact
-              ? 'in this region only'
-              : (selection.mask & (selection.mask - 1)) === 0 ? 'matching this query' : 'shared by these queries'}</p>
-            {selectedPapers.length ? <ul>{selectedPapers.slice(0, 3).map(paper => <li key={paper.paperId}>{paper.title}</li>)}</ul>
-              : <p className="query-overlap__empty">No papers match this selection.</p>}
-            {selectedPapers.length > 3 && <p>+ {selectedPapers.length - 3} more papers</p>}
+            <div className="query-overlap__preview" key={`${selection.mask}-${selection.exact}`} tabIndex={0}>
+              <h3>{label(selection.mask)}</h3>
+              <p>{selectedPapers.length} {selectedPapers.length === 1 ? 'paper' : 'papers'} {selection.exact
+                ? 'in this region only'
+                : (selection.mask & (selection.mask - 1)) === 0 ? 'matching this query' : 'shared by these queries'}</p>
+              {selectedPapers.length > 0 && <ul>{selectedPapers.slice(0, 3).map(paper => <li key={paper.paperId}>{paper.title}</li>)}</ul>}
+              {selectedPapers.length > 3 && <p>+ {selectedPapers.length - 3} more papers</p>}
+            </div>
           </div>
         </div>
       </div>

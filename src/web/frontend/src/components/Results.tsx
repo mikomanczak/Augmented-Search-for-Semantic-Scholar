@@ -9,8 +9,7 @@ const PAGE_SIZE = 50;
 type SortOrder = 'relevance' | 'newest' | 'oldest' | 'most-cited' | 'least-cited';
 
 export default function Results() {
-  const { keywords, queryResults, results, isMockResultsEnabled } = useSearch();
-  const queryCount = queryResults.length || keywords.length;
+  const { queryResults, results, isMockResultsEnabled } = useSearch();
   const [page, setPage] = useState(0);
   const papersRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(results.length / PAGE_SIZE);
@@ -56,16 +55,12 @@ export default function Results() {
     <section className="results-view">
       <div className="results-overview">
         <header className="results-header">
-          <div className="results-header__summary">
-            <h1>{results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</h1>
-            <span>from {queryCount} {queryCount === 1 ? 'query' : 'queries'}</span>
-            {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
-          </div>
+          <h1>{results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</h1>
+          {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
         </header>
         <div className="results-overview__body">
           <section className="search-coverage">
-            <h2 id="coverage-heading">Results per query</h2>
-            <table aria-labelledby="coverage-heading">
+            <table aria-label="Results per query">
               <thead>
                 <tr>
                   <th scope="col">Query</th>
@@ -89,15 +84,8 @@ export default function Results() {
           </section>
           <Export papers={results} />
         </div>
-        {results.length > 0 && (
-          <section className="results-explore" aria-labelledby="results-explore-heading">
-            <h2 id="results-explore-heading">Results insights</h2>
-            {queryResults.length === 3 ? (
-              <QueryOverlap queries={queryResults} />
-            ) : (
-              <p className="results-explore__hint">Run exactly three queries to see which papers they share.</p>
-            )}
-          </section>
+        {results.length > 0 && queryResults.length === 3 && (
+          <QueryOverlap queries={queryResults} />
         )}
       </div>
       <section className="results-papers" aria-label="Papers" ref={papersRef} tabIndex={-1}>

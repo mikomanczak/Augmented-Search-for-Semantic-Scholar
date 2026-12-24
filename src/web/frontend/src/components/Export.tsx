@@ -125,10 +125,8 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   if (!hasSuccessfulSearch || isSearching || !mergedResults.length) return null;
 
   return (
-    <section className="results-export">
-      <h2>Downloads</h2>
-      <section className="results-export__section" aria-labelledby={`${selectionId}-query`}>
-        <h3 id={`${selectionId}-query`}>Paper metadata</h3>
+    <section className="results-export" aria-label="Downloads">
+      <section className="results-export__section" aria-label="Paper metadata">
         <div className="results-export__selection">
           <select id={selectionId} aria-label="Metadata query" value={selection} disabled={isDownloading}
             onChange={event => { setSelection(event.target.value); }}>
@@ -157,8 +155,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
           </button>
         </div>
       </section>
-      <section className="results-export__section results-export__pdfs" aria-labelledby={`${selectionId}-pdfs`}>
-        <h3 id={`${selectionId}-pdfs`}>Open-access PDFs</h3>
+      <section className="results-export__section results-export__pdfs" aria-label="Open-access PDFs">
         <div className="results-export__selection">
           <select id={`${selectionId}-pdf-query`} aria-label="PDF queries" value={pdfSelection} disabled={isDownloading}
             onChange={event => { setPdfSelection(event.target.value); setDownloadMessage(''); }}>
@@ -169,7 +166,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
           </select>
         </div>
         <div className="results-export__formats">
-          <button aria-label="Download PDFs (.zip)" type="button"
+          <button aria-label="Download PDFs (.zip) — open access" type="button"
             disabled={isDownloading || pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
             <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
               <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />

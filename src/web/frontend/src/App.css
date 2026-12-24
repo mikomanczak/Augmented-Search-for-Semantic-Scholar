@@ -966,21 +966,11 @@ select {
 
 .results-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 22px;
-  border-bottom: 1px solid var(--border-default);
-}
-
-.results-header__summary {
-  display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  font-size: 15px;
-  color: var(--overview-muted);
+  gap: 10px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border-default);
 }
 
 .results-header h1 {
@@ -1014,12 +1004,6 @@ select {
   gap: 24px;
   padding: 20px 22px;
   font-size: 14px;
-}
-
-.results-overview__body h2 {
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 600;
 }
 
 .search-coverage { flex: 1; min-width: 0; }
@@ -1136,13 +1120,6 @@ select {
 }
 
 .results-export__section + .results-export__section { margin-top: 14px; }
-.results-export__section h3 {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: inherit;
-  font-weight: 500;
-  color: var(--overview-muted);
-}
 
 @media (max-width: 1050px) {
   .results-overview__body { flex-direction: column; gap: 16px; }
@@ -1837,15 +1814,16 @@ select {
   --overlap-text: #eef2f8;
   --overlap-muted: #95a2b4;
   --overlap-surface: #161b22;
-  width: 100%; margin-top: 16px; color: var(--overlap-text);
+  margin: 0 22px 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
+  color: var(--overlap-text);
 }
-.query-overlap__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.query-overlap__heading h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.query-overlap__heading > span { color: var(--overlap-muted); font-size: 12px; white-space: nowrap; padding-top: 3px; }
+.query-overlap h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.query-overlap h2 span { margin-left: 8px; color: var(--overlap-muted); font-size: 13px; font-weight: 400; }
 .query-overlap__body { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr); gap: 32px; align-items: center; margin-top: 14px; }
 .query-overlap__figure { margin: 0; text-align: center; }
 .query-overlap__figure svg { display: block; width: 100%; max-width: 400px; margin: auto; }
-.query-overlap__figure figcaption { font-size: 11px; color: var(--overlap-muted); margin-top: 8px; }
 .query-overlap__circle { stroke-width: 1.5; }
 .query-overlap__circle--a { fill: #58a6ff22; stroke: #58a6ff; }
 .query-overlap__circle--b { fill: #bc8cff22; stroke: #bc8cff; }
@@ -1855,21 +1833,31 @@ select {
 .query-overlap__region rect { fill: var(--overlap-surface); stroke: transparent; stroke-width: 2; transition: stroke .15s; }
 .query-overlap__region text { fill: var(--overlap-text); text-anchor: middle; font-size: 17px; font-weight: 650; pointer-events: none; }
 .query-overlap__region:hover rect, .query-overlap__region:focus-visible rect { stroke: var(--overlap-text); }
-.query-overlap__detail { margin-top: 20px; padding: 16px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--overlap-surface); }
-.query-overlap__eyebrow { color: var(--overlap-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-.query-overlap__detail h3 { margin: 7px 0 0; font-size: 14px; }
+.query-overlap__detail {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--overlap-surface);
+  overflow-wrap: anywhere;
+}
+.query-overlap__preview {
+  height: 12rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.query-overlap__preview:focus-visible { outline: 2px solid var(--border-accent); outline-offset: 4px; }
+.query-overlap__detail h3 { margin: 0; font-size: 14px; }
+.query-overlap__detail p { margin: 6px 0 0; font-size: 13px; color: var(--overlap-muted); }
 .query-overlap__detail ul { padding-left: 16px; margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
 .query-overlap__detail li + li { margin-top: 6px; }
-.query-overlap__detail .query-overlap__empty { margin-top: 14px; }
 :root[data-theme="light"] .query-overlap { --overlap-text: #1f2937; --overlap-muted: #667085; --overlap-surface: #f6f8fa; }
 @media (max-width: 600px) {
-  .query-overlap__heading { flex-direction: column; gap: 8px; }
   .query-overlap__body { grid-template-columns: 1fr; gap: 20px; }
   .query-overlap__figure svg { max-width: 330px; }
 }
 
 .query-overlap__matrix { margin-top: 0; }
-.query-overlap__matrix h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .query-overlap__matrix table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
 .query-overlap__matrix th { font-weight: 500; color: var(--overlap-muted); overflow-wrap: anywhere; padding: 8px 5px; }
 .query-overlap__matrix th[scope="row"] { text-align: left; padding-left: 0; }
@@ -1880,7 +1868,6 @@ select {
 .query-overlap__label--0 { fill: #58a6ff; }
 .query-overlap__label--1 { fill: #bc8cff; }
 .query-overlap__label--2 { fill: #3fb950; }
-.query-overlap__label-total { fill: var(--overlap-muted); font-size: 10px; font-weight: 400; }
 :root[data-theme="light"] .query-overlap__label--0 { fill: #0969da; }
 :root[data-theme="light"] .query-overlap__label--1 { fill: #8250df; }
 :root[data-theme="light"] .query-overlap__label--2 { fill: #1a7f37; }
@@ -1890,11 +1877,3 @@ select {
 .query-overlap__cell-button:hover { background: rgb(88 166 255 / 12%); }
 .query-overlap__cell-button[aria-pressed="true"] { background: rgb(88 166 255 / 20%); }
 .query-overlap__cell-button:focus-visible, .query-overlap__cell-button[aria-pressed="true"] { outline: 2px solid var(--border-accent); outline-offset: -2px; }
-
-.results-explore { margin: 0 20px 18px; padding-top: 16px; border-top: 1px solid var(--border-default); }
-.results-explore h2 { margin: 0; color: #eef2f8; font-size: 14px; font-weight: 600; }
-.results-explore__hint { margin: 8px 0 0; color: #95a2b4; font-size: 13px; }
-:root[data-theme="light"] .results-explore h2 { color: #172033; }
-:root[data-theme="light"] .results-explore__hint { color: #667085; }
-
-.query-overlap__heading p { margin: 6px 0 0; color: var(--overlap-muted); font-size: 13px; line-height: 1.5; }
