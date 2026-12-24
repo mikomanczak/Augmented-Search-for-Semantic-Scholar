@@ -12,6 +12,7 @@ type SortOrder = 'relevance' | 'newest' | 'oldest' | 'most-cited' | 'least-cited
 
 export default function Results() {
   const { keywords, queryResults, results, isMockResultsEnabled } = useSearch();
+  const queryCount = queryResults.length || keywords.length;
   const [page, setPage] = useState(0);
   const papersRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(results.length / PAGE_SIZE);
@@ -70,24 +71,51 @@ export default function Results() {
       <div className="results-overview">
         <header className="results-header">
           <div className="results-header__summary">
-            <h1>Search results</h1>
-            <p>{queryResults.length || keywords.length} {queryResults.length === 1 ? 'query' : 'queries'} · {results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</p>
-            <section className="search-coverage">
-              <h2>Results per query{queryResults.some(result => result.truncated) && ' · Limit reached'}</h2>
-              <ul>
-                {queryResults.map(({ query, papers, total, truncated }, index) => (
-                  <li key={index}>
-                    <strong>{query}</strong> · {papers.length.toLocaleString()} retrieved
-                    {total !== undefined && ` of ${usesBulkSearch(query) ? 'about ' : ''}${total.toLocaleString()} matches`}
-                    {truncated && ' · Limit reached'}
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <h1>{results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</h1>
+            <span>from {queryCount} {queryCount === 1 ? 'query' : 'queries'}</span>
             {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
-            <Export papers={results} />
           </div>
+          {results.length > 0 && (
+            <button className="results-overview__toggle" type="button"
+              aria-expanded={isInsightsExpanded} aria-controls="results-insights-section"
+              onClick={() => {
+                if (!isInsightsExpanded && !activeInsight) selectInsight(insightTabs[0].id);
+                setIsInsightsExpanded(expanded => !expanded);
+              }}>
+              <span>{isInsightsExpanded ? 'Hide insights' : 'Show insights'}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d={isInsightsExpanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
+              </svg>
+            </button>
+          )}
         </header>
+        <div className="results-overview__body">
+          <section className="search-coverage">
+            <h2 id="coverage-heading">Results per query</h2>
+            <table aria-labelledby="coverage-heading">
+              <thead>
+                <tr>
+                  <th scope="col">Query</th>
+                  <th scope="col">Retrieved</th>
+                  <th scope="col">Matches</th>
+                </tr>
+              </thead>
+              <tbody>
+                {queryResults.map(({ query, papers, total, truncated }, index) => (
+                  <tr key={index}>
+                    <th scope="row">
+                      {query}
+                      {truncated && <span className="search-coverage__limit">Limit reached</span>}
+                    </th>
+                    <td>{papers.length.toLocaleString()}</td>
+                    <td>{total === undefined ? '—' : `${usesBulkSearch(query) ? '≈ ' : ''}${total.toLocaleString()}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <Export papers={results} />
+        </div>
         {results.length > 0 && (
           <section className="results-explore" id="results-insights-section" hidden={!isInsightsExpanded} aria-labelledby="results-explore-heading">
             <div className="results-explore__header">
@@ -136,19 +164,6 @@ export default function Results() {
               )}
             </div>
           </section>
-        )}
-        {results.length > 0 && (
-          <button className="results-overview__toggle" type="button"
-            aria-expanded={isInsightsExpanded} aria-controls="results-insights-section"
-            onClick={() => {
-              if (!isInsightsExpanded && !activeInsight) selectInsight(insightTabs[0].id);
-              setIsInsightsExpanded(expanded => !expanded);
-            }}>
-            <span>{isInsightsExpanded ? 'Hide insights' : 'Show insights'}</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d={isInsightsExpanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
-            </svg>
-          </button>
         )}
       </div>
       <section className="results-papers" aria-label="Papers" ref={papersRef} tabIndex={-1}>
