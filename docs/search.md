@@ -46,7 +46,7 @@ lines reached a limit. Bulk totals are estimates.
 
 ## Compare three queries
 
-Run exactly three queries and open **Show insights → Compare queries**.
+When you run exactly three queries, **Results insights** automatically shows their overlap.
 The [animated example](../README.md#what-did-each-query-add) shows how a new
 search term can uncover papers that the other two missed.
 
@@ -59,7 +59,6 @@ query reached its limit, increasing it may change how much overlap you see.
 ## Inspect and export results
 
 - **Previous** and **Next** move through 50 papers at a time. Sorting by date or citation count applies to the whole retrieved list.
-- **Show insights → Similar papers** maps up to the first 500 papers in query order. Select a dot to explore its closest matches.
 - **Download → Paper metadata** exports all retrieved pages for **All queries** or a single query. Choose CSV for spreadsheets, JSON for processing or BibTeX for a reference manager. The merged files are named `search-results.csv`, `search-results.json` or `search-results.bib`. Single-query filenames start with the query number, such as `query-2-`.
 - **Download → Full-text PDFs** has its own query selector. See [PDF downloads](pdfs.md) for the ZIP contents and failure report.
 
