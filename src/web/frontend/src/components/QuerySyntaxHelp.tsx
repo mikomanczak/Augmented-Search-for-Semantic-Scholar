@@ -100,7 +100,6 @@ export default function QuerySyntaxHelp({
       </div>
       {!isCollapsed && (
         <div className="syntax-help__content">
-          <p className="syntax-heading">Use plain keywords to see the most relevant papers first. Adding an operator below turns off relevance ranking for that line.</p>
           <SyntaxList items={OPERATORS} />
           <p className="syntax-examples-heading">Examples:</p>
           <SyntaxList items={EXAMPLES} />

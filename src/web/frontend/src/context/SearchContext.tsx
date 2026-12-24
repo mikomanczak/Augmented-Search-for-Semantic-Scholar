@@ -3,7 +3,7 @@ import mockResults from './mock-results.json';
 import mockBrowserResults from './mock-results2 copy.json';
 import mockTypescriptResults from './mock-results3.json';
 import type { QueryResult } from '../lib/query-overlap';
-import { validResultLimit } from '../../../../shared/paper-search';
+import { validResultLimit, type SearchMode } from '../../../../shared/paper-search';
 import type { RetryProgress } from '../../../../shared/retry.ts';
 import { searchQueries, SearchQueryCache, SearchError, type SearchProgress, type FetchedPaper } from '../lib/search-queries';
 
@@ -92,6 +92,7 @@ export type Paper = {
 
 type PersistedState = {
   keywordText: string;
+  searchMode: SearchMode;
   resultLimit: string;
   fieldsOfStudy: FieldOfStudy[];
   startYear: string;
@@ -103,6 +104,7 @@ type PersistedState = {
 
 const DEFAULT_STATE: PersistedState = {
   keywordText: EXAMPLE_QUERIES,
+  searchMode: 'auto',
   resultLimit: '50',
   fieldsOfStudy: [],
   startYear: '',
@@ -132,6 +134,7 @@ function loadPersistedState(): PersistedState {
       : DEFAULT_STATE.fieldsOfStudy;
     return {
       keywordText: typeof parsed.keywordText === 'string' ? parsed.keywordText : DEFAULT_STATE.keywordText,
+      searchMode: parsed.searchMode === 'bulk' ? 'bulk' : 'auto',
       resultLimit: typeof parsed.resultLimit === 'string' && validResultLimit(parsed.resultLimit)
         ? parsed.resultLimit : DEFAULT_STATE.resultLimit,
       fieldsOfStudy,
@@ -149,8 +152,10 @@ function loadPersistedState(): PersistedState {
 
 type SearchContextValue = {
   keywordText: string;
+  searchMode: SearchMode;
   resultLimit: string;
   setKeywordText: (value: string) => void;
+  setSearchMode: (mode: SearchMode) => void;
   setResultLimit: (value: string) => void;
   keywords: string[];
   keywordCount: number;
@@ -187,6 +192,7 @@ const SearchContext = createContext<SearchContextValue | undefined>(undefined);
 export function SearchProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(loadPersistedState, []);
   const [keywordText, setKeywordTextRaw] = useState(isLocalMockMode() ? MOCK_QUERY_RESULTS.map(result => result.query).join('\n') : initial.keywordText);
+  const [searchMode, setSearchMode] = useState(initial.searchMode);
   const [resultLimit, setResultLimit] = useState(initial.resultLimit);
   const [fieldsOfStudy, setFieldsOfStudy] = useState<FieldOfStudy[]>(initial.fieldsOfStudy);
   const [startYear, setStartYear] = useState(initial.startYear);
@@ -269,7 +275,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       if (openAccessOnly) params.set('openAccessPdf', 'true');
 
       const apiKey = import.meta.env.VITE_SEMANTIC_SCHOLAR_API_KEY;
-      const completed = await searchQueries(keywords, params, apiKey, setRetryProgress, setSearchProgress, setFetchedPapers, controller.signal, queryCache);
+      const completed = await searchQueries(keywords, params, apiKey, setRetryProgress, setSearchProgress, setFetchedPapers, controller.signal, queryCache, searchMode);
       if (controller.signal.aborted) return;
       setQueryResults(completed.queryResults);
       setResults(completed.results);
@@ -292,6 +298,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     try {
       const payload: PersistedState = {
         keywordText,
+        searchMode,
         resultLimit: validResultLimit(resultLimit) ? resultLimit : DEFAULT_STATE.resultLimit,
         fieldsOfStudy,
         startYear,
@@ -304,7 +311,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore quota / access errors
     }
-  }, [keywordText, resultLimit, fieldsOfStudy, startYear, endYear, openAccessOnly, minCitations, publicationTypes]);
+  }, [keywordText, searchMode, resultLimit, fieldsOfStudy, startYear, endYear, openAccessOnly, minCitations, publicationTypes]);
 
   const setMinCitations = (value: string) => {
     if (value === '') {
@@ -349,6 +356,8 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     setKeywordText,
     resultLimit,
     setResultLimit,
+    searchMode,
+    setSearchMode,
     keywords,
     keywordCount,
     fieldsOfStudy,

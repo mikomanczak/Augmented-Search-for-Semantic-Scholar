@@ -1,5 +1,5 @@
 import { fetchWithRetry, type RetryProgress } from '../../../../shared/retry.ts';
-import { fetchPaperPages, paperSearchUrl, type PaperBatch } from '../../../../shared/paper-search.ts';
+import { fetchPaperPages, paperSearchUrl, type PaperBatch, type SearchMode } from '../../../../shared/paper-search.ts';
 import type { Paper } from '../context/SearchContext';
 import type { QueryResult } from './query-overlap';
 
@@ -128,16 +128,16 @@ export class SearchQueryCache {
     }
   }
 
-  private key(query: string, filters: URLSearchParams): string {
+  private key(query: string, filters: URLSearchParams, mode: SearchMode = 'auto'): string {
     const params = new URLSearchParams(filters);
     params.sort();
     // Include both the endpoint and the local cap, even for bulk requests.
-    return JSON.stringify([2, paperSearchUrl(query, params), filters.get('limit')]);
+    return JSON.stringify([2, paperSearchUrl(query, params, mode), filters.get('limit')]);
   }
 
-  async get(query: string, filters: URLSearchParams): Promise<PaperBatch<Paper> | undefined> {
+  async get(query: string, filters: URLSearchParams, mode: SearchMode = 'auto'): Promise<PaperBatch<Paper> | undefined> {
     await this.ready;
-    const key = this.key(query, filters);
+    const key = this.key(query, filters, mode);
     const entry = this.entries.get(key);
     if (!entry) return undefined;
     if (entry.expiresAt <= Date.now()) {
@@ -152,9 +152,9 @@ export class SearchQueryCache {
     return { papers, ...(total !== undefined && { total }), ...(truncated && { truncated }) };
   }
 
-  async set(query: string, filters: URLSearchParams, batch: PaperBatch<Paper>): Promise<void> {
+  async set(query: string, filters: URLSearchParams, batch: PaperBatch<Paper>, mode: SearchMode = 'auto'): Promise<void> {
     await this.ready;
-    const key = this.key(query, filters);
+    const key = this.key(query, filters, mode);
     this.entries.delete(key);
     this.entries.set(key, { ...batch, expiresAt: Date.now() + this.ttlMs });
     this.trim();
@@ -172,6 +172,7 @@ export async function searchQueries(
   onPapersFetched?: (papers: FetchedPaper[]) => void,
   signal?: AbortSignal,
   cache?: SearchQueryCache,
+  mode: SearchMode = 'auto',
 ): Promise<{ queryResults: QueryResult[]; results: Paper[] }> {
   const queryResults: QueryResult[] = [];
   const unique = new Map<string, Paper>();
@@ -180,7 +181,7 @@ export async function searchQueries(
     signal?.throwIfAborted();
     onProgress?.({ completed: queryResults.length, total: queries.length, currentQuery: query });
     onRetry?.(null);
-    let batch = cache ? await cache.get(query, filters) : undefined;
+    let batch = cache ? await cache.get(query, filters, mode) : undefined;
     signal?.throwIfAborted();
     if (!batch) {
       batch = await fetchPaperPages<Paper>(query, filters, async url => {
@@ -194,9 +195,9 @@ export async function searchQueries(
       }, signal, (received, limit) => {
         onRetry?.(null);
         onProgress?.({ completed: queryResults.length, total: queries.length, currentQuery: query, received, limit });
-      });
+      }, mode);
       signal?.throwIfAborted();
-      if (cache) await cache.set(query, filters, batch);
+      if (cache) await cache.set(query, filters, batch, mode);
       signal?.throwIfAborted();
     }
     queryResults.push({ query, ...batch });

@@ -11,7 +11,7 @@ const MAP_LIMIT = 500;
 type SortOrder = 'relevance' | 'newest' | 'oldest' | 'most-cited' | 'least-cited';
 
 export default function Results() {
-  const { keywords, queryResults, results, isMockResultsEnabled } = useSearch();
+  const { searchMode, keywords, queryResults, results, isMockResultsEnabled } = useSearch();
   const [page, setPage] = useState(0);
   const papersRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(results.length / PAGE_SIZE);
@@ -78,7 +78,7 @@ export default function Results() {
                 {queryResults.map(({ query, papers, total, truncated }, index) => (
                   <li key={index}>
                     <strong>{query}</strong> · {papers.length.toLocaleString()} retrieved
-                    {total !== undefined && ` of ${usesBulkSearch(query) ? 'about ' : ''}${total.toLocaleString()} matches`}
+                    {total !== undefined && ` of ${usesBulkSearch(query, searchMode) ? 'about ' : ''}${total.toLocaleString()} matches`}
                     {truncated && ' · Limit reached'}
                   </li>
                 ))}
@@ -169,7 +169,7 @@ export default function Results() {
                   value={sortOrder}
                   onChange={event => { setSortOrder(event.target.value as SortOrder); setPage(0); }}
                 >
-                  <option value="relevance">Sort: {queryResults.some(({ query }) => usesBulkSearch(query)) ? 'Query order' : 'Relevance'}</option>
+                  <option value="relevance">Sort: {queryResults.some(({ query }) => usesBulkSearch(query, searchMode)) ? 'Query order' : 'Relevance'}</option>
                   <option value="newest">Sort: Publication date (newest)</option>
                   <option value="oldest">Sort: Publication date (oldest)</option>
                   <option value="most-cited">Sort: Citation count (highest)</option>

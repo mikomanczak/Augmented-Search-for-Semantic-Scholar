@@ -568,15 +568,9 @@ input::placeholder {
   transform: rotate(180deg);
 }
 
-.syntax-heading,
 .syntax-examples-heading {
   color: #c2cad6;
   font-size: 12px;
-}
-
-.syntax-heading {
-  margin: 0 0 8px;
-  white-space: nowrap;
 }
 
 .syntax-examples-heading {
@@ -1683,7 +1677,6 @@ select {
 :root[data-theme="light"] .settings-card .field-label,
 :root[data-theme="light"] .settings-card .year-fieldset legend,
 :root[data-theme="light"] .settings-card .publication-types-fieldset legend,
-:root[data-theme="light"] .syntax-heading,
 :root[data-theme="light"] .syntax-examples-heading,
 :root[data-theme="light"] .toggle-title {
   color: #344054;
@@ -1898,6 +1891,7 @@ select {
 .settings-card .publication-types { gap: 6px; }
 .settings-card .chip { min-height: 24px; padding: 4px 8px; font-size: 11px; border-radius: 5px; }
 .settings-card .toggle-row { gap: 12px; padding: 0; margin-bottom: 0; }
+.settings-card .toggle-row + .toggle-row { margin-top: 16px; }
 .settings-card .toggle-title { font-size: 12px; }
 .settings-card .toggle-description { margin-top: 3px; font-size: 11px; line-height: 1.4; }
 .settings-card .toggle { width: 36px; height: 20px; }

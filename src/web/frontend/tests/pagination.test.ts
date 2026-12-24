@@ -146,3 +146,25 @@ test('a large cache evicts by paper count and keeps coverage after a reload', as
   assert.equal(batch?.total, 14000);
   assert.equal(batch?.truncated, true);
 });
+
+test('bulk mode paginates keywords by token and keeps relevance cache entries separate', async () => {
+  const cache = new SearchQueryCache();
+  const calls: string[] = [];
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    calls.push(url.pathname);
+    if (url.pathname.endsWith('/bulk')) {
+      assert.equal(url.searchParams.has('limit'), false);
+      assert.equal(url.searchParams.has('offset'), false);
+      return url.searchParams.get('token') === 'next' ? page(['b']) : page(['a'], { token: 'next' });
+    }
+    return page(['ranked']);
+  };
+  const search = (mode: 'auto' | 'bulk') =>
+    searchQueries(['fish'], params(2), undefined, undefined, undefined, undefined, undefined, cache, mode);
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual((await search('auto')).results, [paper('ranked')]);
+    assert.deepEqual((await search('bulk')).results, [paper('a'), paper('b')]);
+  }
+  assert.deepEqual(calls, ['/graph/v1/paper/search', '/graph/v1/paper/search/bulk', '/graph/v1/paper/search/bulk']);
+});

@@ -4,17 +4,20 @@ export const RELEVANCE_LIMIT = 1_000;
 const RELEVANCE_PAGE_SIZE = 100;
 const SEARCH_URL = 'https://api.semanticscholar.org/graph/v1/paper/search';
 
-export function usesBulkSearch(query: string): boolean {
+export type SearchMode = 'auto' | 'bulk';
+
+export function usesBulkSearch(query: string, mode: SearchMode = 'auto'): boolean {
+  if (mode === 'bulk') return true;
   // A hyphen inside an ordinary word is not a negation operator.
   return /[+|"*()~]|(?:^|\s)-\S/.test(query);
 }
 
-export function paperSearchUrl(query: string, filters: URLSearchParams): string {
+export function paperSearchUrl(query: string, filters: URLSearchParams, mode: SearchMode = 'auto'): string {
   const params = new URLSearchParams(filters);
   params.set('query', query);
   if (params.has('openAccessPdf')) params.set('openAccessPdf', '');
 
-  if (usesBulkSearch(query)) {
+  if (usesBulkSearch(query, mode)) {
     // Bulk search uses continuation tokens and has no page-size parameter.
     params.delete('limit');
     params.delete('offset');
@@ -43,10 +46,11 @@ export async function fetchPaperPages<T extends { paperId: string; title: string
   loadPage: (url: string) => Promise<unknown>,
   signal?: AbortSignal,
   onPage?: (received: number, limit: number) => void,
+  mode: SearchMode = 'auto',
 ): Promise<PaperBatch<T>> {
   const requested = filters.get('limit') ?? '50';
   if (!validResultLimit(requested)) throw new RangeError(`Results per query must be an integer from 1 to ${MAX_RESULTS_PER_QUERY}.`);
-  const bulk = usesBulkSearch(query);
+  const bulk = usesBulkSearch(query, mode);
   const limit = bulk ? Number(requested) : Math.min(Number(requested), RELEVANCE_LIMIT);
   const params = new URLSearchParams(filters);
   const papers = new Map<string, T>();
@@ -63,7 +67,7 @@ export async function fetchPaperPages<T extends { paperId: string; title: string
       params.set('offset', String(offset));
       params.set('limit', String(Math.min(RELEVANCE_PAGE_SIZE, limit - papers.size, RELEVANCE_LIMIT - offset)));
     }
-    const page = await loadPage(paperSearchUrl(query, params)) as SearchPage<T>;
+    const page = await loadPage(paperSearchUrl(query, params, mode)) as SearchPage<T>;
     signal?.throwIfAborted();
     if (!Array.isArray(page?.data) || !page.data.every(p => typeof p?.paperId === 'string' && p.paperId && typeof p.title === 'string')) {
       throw new Error('Semantic Scholar returned invalid search results. Please try again.');

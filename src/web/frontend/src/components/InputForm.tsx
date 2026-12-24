@@ -15,6 +15,8 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
     keywordCount,
     resultLimit,
     setResultLimit,
+    searchMode,
+    setSearchMode,
     fieldsOfStudy,
     toggleFieldOfStudy,
     clearFieldsOfStudy,
@@ -219,7 +221,9 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
               value={resultLimit} onChange={event => setResultLimit(event.target.value === '' ? '' : String(event.target.valueAsNumber))}
               aria-describedby="result-limit-help" />
             <small id="result-limit-help" className="toggle-description">
-              Up to {RELEVANCE_LIMIT.toLocaleString()} for plain text and {MAX_RESULTS_PER_QUERY.toLocaleString()} for bulk queries.
+              {searchMode === 'bulk'
+                ? `Up to ${MAX_RESULTS_PER_QUERY.toLocaleString()} per query.`
+                : `Up to ${RELEVANCE_LIMIT.toLocaleString()} for keywords or ${MAX_RESULTS_PER_QUERY.toLocaleString()} with operators.`}
             </small>
           </div>
 
@@ -243,6 +247,28 @@ export default function InputForm({ onSearch, isSearching }: { onSearch: () => v
               })}
             </div>
           </fieldset>
+
+          <div className="filter-group toggle-row">
+            <div>
+              <span className="toggle-title" id="bulk-label">Bulk search for all queries</span>
+              <span className="toggle-description" id="bulk-description">
+                {searchMode === 'bulk'
+                  ? 'All queries return matches without relevance ranking.'
+                  : 'Keywords are ranked by relevance. Only lines with operators use bulk search.'}
+              </span>
+            </div>
+            <button
+              className={`toggle ${searchMode === 'bulk' ? 'toggle--on' : ''}`}
+              type="button"
+              role="switch"
+              aria-checked={searchMode === 'bulk'}
+              aria-labelledby="bulk-label"
+              aria-describedby="bulk-description"
+              onClick={() => setSearchMode(searchMode === 'bulk' ? 'auto' : 'bulk')}
+            >
+              <span />
+            </button>
+          </div>
 
           <div className="filter-group toggle-row">
             <div>
