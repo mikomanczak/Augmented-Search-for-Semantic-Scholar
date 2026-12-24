@@ -100,7 +100,7 @@ type Props = {
   onChange: (value: string) => void;
   placeholder?: string;
   keywordCount: number;
-  hint: string;
+  hint?: string;
   validationError?: QueryValidation;
 };
 
@@ -150,7 +150,7 @@ export default function HighlightedQueryEditor({ id, value, onChange, placeholde
           id={id}
           aria-label="Queries"
           aria-invalid={Boolean(validationError)}
-          aria-describedby={descriptionId}
+          aria-describedby={validationError || hint ? descriptionId : undefined}
           ref={textareaRef}
           className="query-editor__textarea"
           value={value}
@@ -165,7 +165,7 @@ export default function HighlightedQueryEditor({ id, value, onChange, placeholde
           <p className="query-validation" id={descriptionId} role="alert">
             Line {validationError.line}: {validationError.message}
           </p>
-        ) : (
+        ) : hint && (
           <span id={descriptionId}>{hint}</span>
         )}
         <p className="keyword-count" aria-live="polite">

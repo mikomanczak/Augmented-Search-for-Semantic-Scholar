@@ -100,7 +100,6 @@ export default function QuerySyntaxHelp({
       </div>
       {!isCollapsed && (
         <div className="syntax-help__content">
-          <p className="syntax-heading">Plain text uses relevance search. Lines with operators use bulk search in paper ID order.</p>
           <SyntaxList items={OPERATORS} />
           <p className="syntax-examples-heading">Examples:</p>
           <SyntaxList items={EXAMPLES} />
