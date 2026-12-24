@@ -72,8 +72,8 @@ export default function Results() {
           <div className="results-header__summary">
             <h1>Search results</h1>
             <p>{queryResults.length || keywords.length} {queryResults.length === 1 ? 'query' : 'queries'} · {results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</p>
-            <details className="search-coverage">
-              <summary>Results per query{queryResults.some(result => result.truncated) && ' · Limit reached'}</summary>
+            <section className="search-coverage">
+              <h2>Results per query{queryResults.some(result => result.truncated) && ' · Limit reached'}</h2>
               <ul>
                 {queryResults.map(({ query, papers, total, truncated }, index) => (
                   <li key={index}>
@@ -83,10 +83,10 @@ export default function Results() {
                   </li>
                 ))}
               </ul>
-            </details>
+            </section>
             {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
+            <Export papers={results} />
           </div>
-          <Export papers={results} />
         </header>
         {results.length > 0 && (
           <section className="results-explore" id="results-insights-section" hidden={!isInsightsExpanded} aria-labelledby="results-explore-heading">
@@ -157,7 +157,6 @@ export default function Results() {
         )}
         {results.length > 0 && (
           <div className="results-toolbar" role="group" aria-label="Search result controls">
-            {pagination}
             <div className="results-toolbar__controls">
               <div className="results-view-switch" role="group" aria-label="Results view">
                 <button type="button" aria-pressed={view === 'full'} onClick={() => setView('full')}>Full view</button>
