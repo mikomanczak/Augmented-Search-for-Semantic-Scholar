@@ -112,12 +112,14 @@ export default function QueryOverlap({ queries }: { queries: QueryResult[] }) {
             </table>
           </div>
           <div className="query-overlap__detail" id="query-overlap-detail" aria-live="polite">
-            <h3>{label(selection.mask)}</h3>
-            <p>{selectedPapers.length} {selectedPapers.length === 1 ? 'paper' : 'papers'} {selection.exact
-              ? 'in this region only'
-              : (selection.mask & (selection.mask - 1)) === 0 ? 'matching this query' : 'shared by these queries'}</p>
-            {selectedPapers.length > 0 && <ul>{selectedPapers.slice(0, 3).map(paper => <li key={paper.paperId}>{paper.title}</li>)}</ul>}
-            {selectedPapers.length > 3 && <p>+ {selectedPapers.length - 3} more papers</p>}
+            <div className="query-overlap__preview" key={`${selection.mask}-${selection.exact}`} tabIndex={0}>
+              <h3>{label(selection.mask)}</h3>
+              <p>{selectedPapers.length} {selectedPapers.length === 1 ? 'paper' : 'papers'} {selection.exact
+                ? 'in this region only'
+                : (selection.mask & (selection.mask - 1)) === 0 ? 'matching this query' : 'shared by these queries'}</p>
+              {selectedPapers.length > 0 && <ul>{selectedPapers.slice(0, 3).map(paper => <li key={paper.paperId}>{paper.title}</li>)}</ul>}
+              {selectedPapers.length > 3 && <p>+ {selectedPapers.length - 3} more papers</p>}
+            </div>
           </div>
         </div>
       </div>

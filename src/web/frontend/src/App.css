@@ -1833,8 +1833,22 @@ select {
 .query-overlap__region rect { fill: var(--overlap-surface); stroke: transparent; stroke-width: 2; transition: stroke .15s; }
 .query-overlap__region text { fill: var(--overlap-text); text-anchor: middle; font-size: 17px; font-weight: 650; pointer-events: none; }
 .query-overlap__region:hover rect, .query-overlap__region:focus-visible rect { stroke: var(--overlap-text); }
-.query-overlap__detail { margin-top: 20px; padding: 16px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--overlap-surface); }
+.query-overlap__detail {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--overlap-surface);
+  overflow-wrap: anywhere;
+}
+.query-overlap__preview {
+  height: 12rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.query-overlap__preview:focus-visible { outline: 2px solid var(--border-accent); outline-offset: 4px; }
 .query-overlap__detail h3 { margin: 0; font-size: 14px; }
+.query-overlap__detail p { margin: 6px 0 0; font-size: 13px; color: var(--overlap-muted); }
 .query-overlap__detail ul { padding-left: 16px; margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
 .query-overlap__detail li + li { margin-top: 6px; }
 :root[data-theme="light"] .query-overlap { --overlap-text: #1f2937; --overlap-muted: #667085; --overlap-surface: #f6f8fa; }
