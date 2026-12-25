@@ -1820,9 +1820,7 @@ select {
   border-top: 1px solid var(--border-default);
   color: var(--overlap-text);
 }
-.query-overlap__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.query-overlap h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.query-overlap h2 span { margin-left: 8px; color: var(--overlap-muted); font-size: 13px; font-weight: 400; }
+.query-overlap__header { display: flex; margin-bottom: 14px; }
 /* Reserve the diagram's height in both views. Larger matrices size themselves. */
 .query-overlap__body[data-query-count="2"] { --diagram-height: 240px; }
 .query-overlap__body[data-query-count="3"] { --diagram-height: 330px; }
@@ -1832,7 +1830,6 @@ select {
   grid-template-rows: minmax(var(--diagram-height, 0px), auto);
   gap: 32px;
   align-items: center;
-  margin-top: 14px;
 }
 .query-overlap__figure { margin: 0; text-align: center; }
 .query-overlap__figure svg { display: block; width: 100%; max-width: 400px; margin: auto; }
@@ -1841,11 +1838,14 @@ select {
 .query-overlap__circle--b { fill: #bc8cff22; stroke: #bc8cff; }
 .query-overlap__circle--c { fill: #3fb95022; stroke: #3fb950; }
 .query-overlap__selection { fill: var(--border-accent); fill-opacity: .4; }
-.query-overlap__region { cursor: pointer; outline: none; }
+.query-overlap__circle, .query-overlap__label, .query-overlap__region { cursor: pointer; }
+.query-overlap__region { outline: none; }
 .query-overlap__region rect { fill: var(--overlap-surface); stroke: transparent; stroke-width: 2; transition: stroke .15s; }
 .query-overlap__region text { fill: var(--overlap-text); text-anchor: middle; font-size: 17px; font-weight: 650; pointer-events: none; }
 .query-overlap__region:hover rect, .query-overlap__region:focus-visible rect { stroke: var(--overlap-text); }
 .query-overlap__detail {
+  align-self: stretch;
+  display: grid;
   padding: 16px;
   border: 1px solid var(--border-default);
   border-radius: 8px;
@@ -1853,7 +1853,9 @@ select {
   overflow-wrap: anywhere;
 }
 .query-overlap__preview {
-  height: 12rem;
+  /* Let the overlap row set the height, even for long paper titles. */
+  contain: size;
+  min-height: 12rem;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
