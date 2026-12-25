@@ -1814,14 +1814,26 @@ select {
   --overlap-text: #eef2f8;
   --overlap-muted: #95a2b4;
   --overlap-surface: #161b22;
+  --overlap-background: #0d1117;
   margin: 0 22px 18px;
   padding-top: 16px;
   border-top: 1px solid var(--border-default);
   color: var(--overlap-text);
 }
+.query-overlap__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .query-overlap h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .query-overlap h2 span { margin-left: 8px; color: var(--overlap-muted); font-size: 13px; font-weight: 400; }
-.query-overlap__body { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr); gap: 32px; align-items: center; margin-top: 14px; }
+/* Reserve the diagram's height in both views. Larger matrices size themselves. */
+.query-overlap__body[data-query-count="2"] { --diagram-height: 240px; }
+.query-overlap__body[data-query-count="3"] { --diagram-height: 330px; }
+.query-overlap__body {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr);
+  grid-template-rows: minmax(var(--diagram-height, 0px), auto);
+  gap: 32px;
+  align-items: center;
+  margin-top: 14px;
+}
 .query-overlap__figure { margin: 0; text-align: center; }
 .query-overlap__figure svg { display: block; width: 100%; max-width: 400px; margin: auto; }
 .query-overlap__circle { stroke-width: 1.5; }
@@ -1834,7 +1846,6 @@ select {
 .query-overlap__region text { fill: var(--overlap-text); text-anchor: middle; font-size: 17px; font-weight: 650; pointer-events: none; }
 .query-overlap__region:hover rect, .query-overlap__region:focus-visible rect { stroke: var(--overlap-text); }
 .query-overlap__detail {
-  margin-top: 16px;
   padding: 16px;
   border: 1px solid var(--border-default);
   border-radius: 8px;
@@ -1851,16 +1862,19 @@ select {
 .query-overlap__detail p { margin: 6px 0 0; font-size: 13px; color: var(--overlap-muted); }
 .query-overlap__detail ul { padding-left: 16px; margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
 .query-overlap__detail li + li { margin-top: 6px; }
-:root[data-theme="light"] .query-overlap { --overlap-text: #1f2937; --overlap-muted: #667085; --overlap-surface: #f6f8fa; }
+:root[data-theme="light"] .query-overlap { --overlap-text: #1f2937; --overlap-muted: #667085; --overlap-surface: #f6f8fa; --overlap-background: #fff; }
 @media (max-width: 600px) {
   .query-overlap__body { grid-template-columns: 1fr; gap: 20px; }
   .query-overlap__figure svg { max-width: 330px; }
 }
 
-.query-overlap__matrix { margin-top: 0; }
+.query-overlap__matrix { min-width: 0; max-height: var(--diagram-height, 360px); overflow: auto; }
 .query-overlap__matrix table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
 .query-overlap__matrix th { font-weight: 500; color: var(--overlap-muted); overflow-wrap: anywhere; padding: 8px 5px; }
-.query-overlap__matrix th[scope="row"] { text-align: left; padding-left: 0; }
+.query-overlap__matrix :is(th, thead td) { position: sticky; background: var(--overlap-background); }
+.query-overlap__matrix thead :is(th, td) { top: 0; z-index: 1; }
+.query-overlap__matrix thead td { left: 0; z-index: 2; }
+.query-overlap__matrix th[scope="row"] { left: 0; text-align: left; padding-left: 0; }
 .query-overlap__cell { border: 1px solid var(--border-default); text-align: center; height: 40px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .query-overlap__cell--total { font-weight: 700; }
 

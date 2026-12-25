@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getOverlapPapers, getQueryOverlap } from '../src/lib/query-overlap.ts';
+import { getQueryOverlap } from '../src/lib/query-overlap.ts';
 
 const paper = (paperId: string) => ({ paperId, title: paperId });
 
@@ -16,11 +16,10 @@ test('partitions all seven exact intersections and deduplicates within each quer
   assert.deepEqual(result.regions.map(region => region.papers.map(paper => paper.paperId)), [
     ['a'], ['b'], ['ab'], ['c'], ['ac'], ['bc'], ['abc'],
   ]);
-  assert.deepEqual(getOverlapPapers(result.regions, 3, true).map(paper => paper.paperId), ['ab']);
-  assert.deepEqual(getOverlapPapers(result.regions, 3, false).map(paper => paper.paperId), ['ab', 'abc']);
-  assert.equal(getOverlapPapers(result.regions, 1, false).length, result.matrix[0][0]);
+  assert.deepEqual(result.getMatrixPapers(0, 1).map(paper => paper.paperId), ['ab', 'abc']);
+  assert.equal(result.getMatrixPapers(0, 0).length, result.matrix[0][0]);
   result.matrix.forEach((row, i) => row.forEach((count, j) => {
-    assert.equal(getOverlapPapers(result.regions, (1 << i) | (1 << j), false).length, count);
+    assert.equal(result.getMatrixPapers(i, j).length, count);
   }));
 });
 
@@ -34,5 +33,42 @@ test('keeps empty regions for disjoint and empty query results', () => {
   assert.equal(result.shared, 0);
   assert.deepEqual(result.matrix, [[1, 0, 0], [0, 1, 0], [0, 0, 0]]);
   assert.deepEqual(result.regions.map(region => region.papers.length), [1, 1, 0, 0, 0, 0, 0]);
-  assert.deepEqual(getOverlapPapers(result.regions, 3, false), []);
+  assert.deepEqual(result.getMatrixPapers(0, 1), []);
+});
+
+test('two queries have three exact regions and inclusive matrix totals', () => {
+  const result = getQueryOverlap([
+    { query: 'A', papers: ['a', 'ab'].map(paper) },
+    { query: 'B', papers: ['ab', 'ab'].map(paper) },
+  ]);
+  assert.equal(result.shared, 1);
+  assert.deepEqual(result.regions, [
+    { mask: 1, papers: [paper('a')] },
+    { mask: 2, papers: [] },
+    { mask: 3, papers: [paper('ab')] },
+  ]);
+  assert.deepEqual(result.matrix, [[2, 1], [1, 1]]);
+});
+
+test('larger searches use only the matrix and count papers shared by several queries once', () => {
+  const result = getQueryOverlap([
+    { query: 'A', papers: ['ad', 'abcd'].map(paper) },
+    { query: 'B', papers: [paper('abcd')] },
+    { query: 'C', papers: [paper('abcd')] },
+    { query: 'D', papers: ['d', 'abcd', 'ad', 'ad'].map(paper) },
+  ]);
+  assert.deepEqual(result.regions, []);
+  assert.equal(result.shared, 2);
+  assert.deepEqual(result.matrix, [[2, 1, 1, 2], [1, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1, 3]]);
+  assert.deepEqual(result.getMatrixPapers(3, 0), ['ad', 'abcd'].map(paper));
+  assert.equal(result.getMatrixPapers(3, 3).length, 3);
+});
+
+test('matrix entries beyond 32 queries remain distinct', () => {
+  const result = getQueryOverlap(Array.from({ length: 33 }, (_, index) => ({
+    query: String(index), papers: [paper(String(index))],
+  })));
+  assert.equal(result.shared, 0);
+  assert.equal(result.matrix[0][32], 0);
+  assert.deepEqual(result.getMatrixPapers(32, 32), [paper('32')]);
 });
