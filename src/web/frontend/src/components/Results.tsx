@@ -84,7 +84,7 @@ export default function Results() {
           </section>
           <Export papers={results} />
         </div>
-        {results.length > 0 && queryResults.length === 3 && (
+        {results.length > 0 && queryResults.length >= 2 && (
           <QueryOverlap queries={queryResults} />
         )}
       </div>
