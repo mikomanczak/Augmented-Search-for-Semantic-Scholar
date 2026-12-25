@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getQueryOverlap } from '../src/lib/query-overlap.ts';
+import { getQueryOverlap, includesRegion, type QuerySelection } from '../src/lib/query-overlap.ts';
 
 const paper = (paperId: string) => ({ paperId, title: paperId });
 
@@ -71,4 +71,19 @@ test('matrix entries beyond 32 queries remain distinct', () => {
   assert.equal(result.shared, 0);
   assert.equal(result.matrix[0][32], 0);
   assert.deepEqual(result.getMatrixPapers(32, 32), [paper('32')]);
+});
+
+test('Venn highlights match the matrix preview, including totals and three-way intersections', () => {
+  const overlap = getQueryOverlap([1, 2, 4].map(bit => ({
+    query: String(bit),
+    papers: [1, 2, 3, 4, 5, 6, 7].filter(mask => bit & mask).map(mask => paper(String(mask))),
+  })));
+  overlap.matrix.forEach((counts, row) => counts.forEach((_, column) => {
+    const selection: QuerySelection = { kind: 'matrix', row, column };
+    const highlighted = overlap.regions.filter(({ mask }) => includesRegion(selection, mask)).flatMap(r => r.papers);
+    assert.deepEqual(new Set(highlighted), new Set(overlap.getMatrixPapers(row, column)));
+  }));
+  const exact: QuerySelection = { kind: 'region', mask: 3 };
+  assert.equal(includesRegion(exact, 3), true);
+  assert.equal(includesRegion(exact, 7), false);
 });
