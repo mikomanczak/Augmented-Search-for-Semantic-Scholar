@@ -2,6 +2,17 @@ import type { Paper } from '../context/SearchContext';
 import type { PaperBatch } from '../../../../shared/paper-search';
 
 export type QueryResult = PaperBatch<Paper> & { query: string };
+export type QuerySelection =
+  | { kind: 'matrix'; row: number; column: number }
+  | { kind: 'region'; mask: number };
+
+// Only Venn diagrams use bit masks. A matrix cell includes every region
+// containing both queries, including the three-way intersection.
+export function includesRegion(selection: QuerySelection, mask: number) {
+  if (selection.kind === 'region') return mask === selection.mask;
+  const required = (1 << selection.row) | (1 << selection.column);
+  return (mask & required) === required;
+}
 
 export function getQueryOverlap(queries: QueryResult[]) {
   const memberships = new Map<string, { paper: Paper; indices: Set<number> }>();
@@ -43,3 +54,5 @@ export function getQueryOverlap(queries: QueryResult[]) {
 
   return { regions, matrix, total: memberships.size, shared, getMatrixPapers };
 }
+
+export type Overlap = ReturnType<typeof getQueryOverlap>;

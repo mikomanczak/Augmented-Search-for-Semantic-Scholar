@@ -3,6 +3,7 @@ import { usesBulkSearch } from '../../../../shared/paper-search.ts';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import Export from './Export';
 import QueryOverlap from './QueryOverlap';
+import { getQueryOverlap } from '../lib/query-overlap';
 
 const PAGE_SIZE = 50;
 
@@ -10,6 +11,7 @@ type SortOrder = 'relevance' | 'newest' | 'oldest' | 'most-cited' | 'least-cited
 
 export default function Results() {
   const { queryResults, results, isMockResultsEnabled } = useSearch();
+  const overlap = useMemo(() => queryResults.length > 1 ? getQueryOverlap(queryResults) : null, [queryResults]);
   const [page, setPage] = useState(0);
   const papersRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(results.length / PAGE_SIZE);
@@ -56,36 +58,18 @@ export default function Results() {
       <div className="results-overview">
         <header className="results-header">
           <h1>{results.length.toLocaleString()} unique {results.length === 1 ? 'paper' : 'papers'}</h1>
+          {overlap && (
+            <span className="results-header__shared">
+              {overlap.shared.toLocaleString()} {overlap.shared === 1 ? 'paper' : 'papers'} shared across queries
+            </span>
+          )}
           {isMockResultsEnabled && <span className="mock-results-badge">Local mock data</span>}
         </header>
-        <div className="results-overview__body">
-          <section className="search-coverage">
-            <table aria-label="Results per query">
-              <thead>
-                <tr>
-                  <th scope="col">Query</th>
-                  <th scope="col">Retrieved</th>
-                  <th scope="col">Matches</th>
-                </tr>
-              </thead>
-              <tbody>
-                {queryResults.map(({ query, papers, total, truncated }, index) => (
-                  <tr key={index}>
-                    <th scope="row">
-                      {query}
-                      {truncated && <span className="search-coverage__limit">Limit reached</span>}
-                    </th>
-                    <td>{papers.length.toLocaleString()}</td>
-                    <td>{total === undefined ? '—' : `${usesBulkSearch(query) ? '≈ ' : ''}${total.toLocaleString()}`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-          <Export papers={results} />
-        </div>
-        {results.length > 0 && queryResults.length >= 2 && (
-          <QueryOverlap queries={queryResults} />
+        {results.length > 0 && (
+          <div className="results-overview__body">
+            {overlap && <QueryOverlap queries={queryResults} overlap={overlap} />}
+            <Export papers={results} />
+          </div>
         )}
       </div>
       <section className="results-papers" aria-label="Papers" ref={papersRef} tabIndex={-1}>

@@ -61,18 +61,22 @@ function countLabel(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-const metadataExamples = {
-  csv: 'title,year,authors\nExample paper,2024,John Doe',
-  json: '[{\n  "title": "Example paper",\n  "year": 2024,\n  "authors": [{"name": "John Doe"}]\n}]',
-  bibtex: toBibtex([{
-    paperId: 'example', title: 'Example paper', year: 2024, authors: [{ name: 'John Doe' }],
-    publicationTypes: ['JournalArticle'], venue: 'Example Journal',
-  }]),
-};
+type MetadataFormat = 'csv' | 'json' | 'bibtex';
+
+function metadataPreview(papers: Paper[], format: MetadataFormat) {
+  if (!papers.length) return 'No papers available';
+  const sample = papers.slice(0, 3).map(({ title, year }) => ({
+    title: title.length > 22 ? title.slice(0, 21).trimEnd() + '…' : title,
+    year,
+  }));
+  if (format === 'json') return JSON.stringify(sample.slice(0, 1), null, 2);
+  if (format === 'bibtex') return toBibtex([{ ...sample[0], paperId: 'example' }]);
+  return ['title,year', ...sample.map(({ title, year }) => `${escapeCsvCell(title)},${year ?? ''}`)].join('\n');
+}
 
 function ZipPreview({ filename, count }: { filename: string; count: number }) {
   const files = count > 3
-    ? ['paper1.pdf', 'paper2.pdf', '…', `paper${count}.pdf`]
+    ? ['paper1.pdf', 'paper2.pdf', `… ${(count - 2).toLocaleString()} more`]
     : Array.from({ length: count }, (_, index) => `paper${index + 1}.pdf`);
 
   return (
@@ -88,7 +92,7 @@ function ZipPreview({ filename, count }: { filename: string; count: number }) {
       <ul className="results-export__zip-files">
         {files.map(file => (
           <li key={file}>
-            {file !== '…' && (
+            {file.endsWith('.pdf') && (
               <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
                 <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
                 <path d="M11 2v5h5M7 11h6M7 14h4" />
@@ -107,7 +111,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   const { results, queryResults, isSearching, hasSuccessfulSearch } = useSearch();
   const mergedResults = papers ?? results;
   const [selection, setSelection] = useState('merged');
-  const [format, setFormat] = useState<keyof typeof metadataExamples>('csv');
+  const [format, setFormat] = useState<MetadataFormat>('csv');
   const selectionId = useId();
   const selectedQuery = selection === 'merged' ? undefined : queryResults[Number(selection)];
   const exportResults = selection === 'merged' ? mergedResults : selectedQuery?.papers ?? [];
@@ -169,6 +173,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   return (
     <section className="results-export" aria-label="Downloads">
       <section className="results-export__section" aria-label="Paper metadata">
+        <h2>Paper metadata</h2>
         <div className="results-export__selection">
           <select id={selectionId} aria-label="Metadata query" value={selection} disabled={isDownloading}
             onChange={event => { setSelection(event.target.value); }}>
@@ -181,13 +186,13 @@ export default function Export({ papers }: { papers?: Paper[] }) {
           </select>
           <select className="results-export__format" id={`${selectionId}-format`} aria-label="Results export format"
             value={format} disabled={isDownloading || exportResults.length === 0}
-            onChange={event => setFormat(event.target.value as keyof typeof metadataExamples)}>
+            onChange={event => setFormat(event.target.value as MetadataFormat)}>
             <option value="csv">CSV</option>
             <option value="json">JSON</option>
             <option value="bibtex">BibTeX</option>
           </select>
         </div>
-        <pre className="results-export__preview" aria-label={`Example ${format.toUpperCase()} metadata`}><code>{metadataExamples[format]}</code></pre>
+        <pre className="results-export__preview" aria-label={`Example ${format.toUpperCase()} metadata`}><code>{metadataPreview(exportResults, format)}</code></pre>
         <button className="results-export__download" type="button" aria-label="Download metadata" disabled={isDownloading || exportResults.length === 0}
           onClick={handleExport}>
           <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
@@ -197,6 +202,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
         </button>
       </section>
       <section className="results-export__section results-export__pdfs" aria-label="Open-access PDFs">
+        <h2>Open-access PDFs</h2>
         <div className="results-export__selection">
           <select id={`${selectionId}-pdf-query`} aria-label="PDF queries" value={pdfSelection} disabled={isDownloading}
             onChange={event => { setPdfSelection(event.target.value); setDownloadMessage(''); }}>
