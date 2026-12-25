@@ -61,11 +61,53 @@ function countLabel(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+const metadataExamples = {
+  csv: 'title,year,authors\nExample paper,2024,John Doe',
+  json: '[{\n  "title": "Example paper",\n  "year": 2024,\n  "authors": [{"name": "John Doe"}]\n}]',
+  bibtex: toBibtex([{
+    paperId: 'example', title: 'Example paper', year: 2024, authors: [{ name: 'John Doe' }],
+    publicationTypes: ['JournalArticle'], venue: 'Example Journal',
+  }]),
+};
+
+function ZipPreview({ filename, count }: { filename: string; count: number }) {
+  const files = count > 3
+    ? ['paper1.pdf', 'paper2.pdf', '…', `paper${count}.pdf`]
+    : Array.from({ length: count }, (_, index) => `paper${index + 1}.pdf`);
+
+  return (
+    <div className="results-export__preview" role="img"
+      aria-label={`Example ZIP folder ${filename} with up to ${countLabel(count, 'PDF')}`}>
+      <div className="results-export__zip-name">
+        <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+          <path d="M2 6V4a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6Z" />
+          <path d="M12 6v2m0 2v2m0 2v3m0-8h2m-2 4h2" />
+        </svg>
+        {filename}
+      </div>
+      <ul className="results-export__zip-files">
+        {files.map(file => (
+          <li key={file}>
+            {file !== '…' && (
+              <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
+                <path d="M11 2v5h5M7 11h6M7 14h4" />
+              </svg>
+            )}
+            {file}
+          </li>
+        ))}
+        {count === 0 && <li>No PDFs available</li>}
+      </ul>
+    </div>
+  );
+}
+
 export default function Export({ papers }: { papers?: Paper[] }) {
   const { results, queryResults, isSearching, hasSuccessfulSearch } = useSearch();
   const mergedResults = papers ?? results;
   const [selection, setSelection] = useState('merged');
-  const [format, setFormat] = useState('csv');
+  const [format, setFormat] = useState<keyof typeof metadataExamples>('csv');
   const selectionId = useId();
   const selectedQuery = selection === 'merged' ? undefined : queryResults[Number(selection)];
   const exportResults = selection === 'merged' ? mergedResults : selectedQuery?.papers ?? [];
@@ -74,7 +116,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   const pdfQuery = pdfSelection === 'merged' ? undefined : queryResults[Number(pdfSelection)];
   const pdfResults = pdfSelection === 'merged' ? mergedResults : pdfQuery?.papers ?? [];
   const pdfCandidates = getPdfCandidates(pdfResults);
-  const pdfFilenamePrefix = pdfSelection === 'merged' ? '' : `query-${Number(pdfSelection) + 1}-`;
+  const pdfFilename = pdfSelection === 'merged' ? 'open-access-pdfs.zip' : `query-${Number(pdfSelection) + 1}-open-access-pdfs.zip`;
   const downloadController = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [downloadMessage, setDownloadMessage] = useState('');
@@ -98,7 +140,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
         onProgress: setProgress,
       });
       if (controller.signal.aborted) return;
-      saveBlob(result.blob, `${pdfFilenamePrefix}open-access-pdfs.zip`);
+      saveBlob(result.blob, pdfFilename);
       setDownloadMessage(result.downloaded === 0
         ? 'No PDFs could be downloaded. The ZIP contains a report explaining each failure.'
         : `${result.downloaded} ${result.downloaded === 1 ? 'PDF' : 'PDFs'} downloaded${result.failed ? `; ${result.failed} failed` : ''}. A download report is included in the ZIP.`);
@@ -137,23 +179,22 @@ export default function Export({ papers }: { papers?: Paper[] }) {
               </option>
             ))}
           </select>
-        </div>
-        <div className="results-export__formats">
-          <select id={`${selectionId}-format`} aria-label="Results export format"
+          <select className="results-export__format" id={`${selectionId}-format`} aria-label="Results export format"
             value={format} disabled={isDownloading || exportResults.length === 0}
-            onChange={event => setFormat(event.target.value)}>
+            onChange={event => setFormat(event.target.value as keyof typeof metadataExamples)}>
             <option value="csv">CSV</option>
             <option value="json">JSON</option>
             <option value="bibtex">BibTeX</option>
           </select>
-          <button type="button" aria-label="Download metadata" disabled={isDownloading || exportResults.length === 0}
-            onClick={handleExport}>
-            <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-              <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
-            </svg>
-            Metadata
-          </button>
         </div>
+        <pre className="results-export__preview" aria-label={`Example ${format.toUpperCase()} metadata`}><code>{metadataExamples[format]}</code></pre>
+        <button className="results-export__download" type="button" aria-label="Download metadata" disabled={isDownloading || exportResults.length === 0}
+          onClick={handleExport}>
+          <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
+          </svg>
+          Download metadata
+        </button>
       </section>
       <section className="results-export__section results-export__pdfs" aria-label="Open-access PDFs">
         <div className="results-export__selection">
@@ -165,15 +206,14 @@ export default function Export({ papers }: { papers?: Paper[] }) {
             ))}
           </select>
         </div>
-        <div className="results-export__formats">
-          <button aria-label="Download PDFs (.zip) — open access" type="button"
-            disabled={isDownloading || pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
-            <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-              <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
-            </svg>
-            PDFs (.zip)
-          </button>
-        </div>
+        <ZipPreview filename={pdfFilename} count={pdfCandidates.length} />
+        <button className="results-export__download" aria-label="Download PDFs (.zip) — open access" type="button"
+          disabled={isDownloading || pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
+          <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
+          </svg>
+          Download PDFs (.zip)
+        </button>
         {progress && (
           <div className="results-export__progress">
             <progress aria-label="PDF download progress" value={progress.completed} max={progress.total} />
