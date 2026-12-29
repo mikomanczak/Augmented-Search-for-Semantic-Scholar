@@ -1208,6 +1208,30 @@ select {
   font-variant-numeric: tabular-nums;
 }
 .results-export__progress .search-progress__track { margin: 20px 0 10px; }
+.results-export__active-papers {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--border-default);
+  list-style: none;
+  line-height: 1.4;
+}
+.results-export__active-papers li { display: flex; gap: 10px; align-items: center; }
+.results-export__active-papers li::before {
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-success);
+}
+.results-export__active-papers span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .results-export__progress button { display: block; margin: 24px auto 0; }
 @media (prefers-reduced-motion: reduce) {
   .results-export__progress .search-progress__fill { animation: none; transition: none; }

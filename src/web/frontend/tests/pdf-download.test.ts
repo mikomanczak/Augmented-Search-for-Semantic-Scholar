@@ -46,6 +46,37 @@ test('creates a readable ZIP with successful PDFs and a report for failures', as
   assert.equal(updates.at(-1)?.packaging, true);
 });
 
+test('reports active papers in stable rows as downloads finish out of order', async () => {
+  const papers = [...candidates, { paperId: 'd', title: 'D paper', url: 'https://publisher.example/d.pdf' }];
+  const updates: DownloadProgress[] = [];
+  const pending = papers.map(() => Promise.withResolvers<Response>());
+  const fourthStarted = Promise.withResolvers<void>();
+  globalThis.fetch = input => {
+    const index = papers.findIndex(paper => paper.url === String(input));
+    if (index === 3) fourthStarted.resolve();
+    return pending[index].promise;
+  };
+  const batch = downloadPdfs(papers, {
+    signal: new AbortController().signal, onProgress: update => updates.push(update),
+  });
+
+  pending[1].resolve(new Response('Unavailable', { status: 404 }));
+  await fourthStarted.promise;
+  assert.deepEqual(updates[0].activePapers, candidates);
+  assert.deepEqual(updates.at(-1)?.activePapers, [papers[0], papers[3], papers[2]]);
+  assert.equal(updates.at(-1)?.failed, 1);
+
+  for (const index of [2, 0, 3]) pending[index].resolve(new Response('%PDF-1.4 fixture'));
+  await batch;
+  for (const update of updates) {
+    assert.equal(update.downloaded + update.failed, update.completed);
+    assert.ok(update.failed >= 0);
+    assert.equal(update.activePapers.filter(Boolean).length, Math.min(3, papers.length - update.completed));
+  }
+  assert.equal(updates.at(-1)?.packaging, true);
+  assert.deepEqual(updates.at(-1)?.activePapers, [null, null, null]);
+});
+
 test('uses the configured proxy and preserves its error messages', async () => {
   globalThis.fetch = async (input, init) => {
     assert.equal(input, '/api/pdfs');

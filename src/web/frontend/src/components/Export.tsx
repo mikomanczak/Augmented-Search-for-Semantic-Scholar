@@ -112,7 +112,7 @@ function ZipPreview({ filename, count }: { filename: string; count: number }) {
 function PdfDownloadModal({ progress, onCancel }: { progress: DownloadProgress; onCancel: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const { completed, total, downloaded, failed, packaging } = progress;
+  const { completed, total, downloaded, failed, packaging, activePapers } = progress;
   const percent = completed * 100 / total;
 
   useLayoutEffect(() => {
@@ -133,6 +133,16 @@ function PdfDownloadModal({ progress, onCancel }: { progress: DownloadProgress; 
         <div className="search-progress__fill" style={{ width: `${percent}%` }} />
       </div>
       <p role="status">{completed} of {total} checked · {downloaded} downloaded · {failed} failed</p>
+      {!packaging && (
+        <ul className="results-export__active-papers" aria-label="Papers being downloaded"
+          style={{ gridTemplateRows: `repeat(${activePapers.length}, 2.8em)` }}>
+          {activePapers.map((paper, slot) => paper && (
+            <li key={paper.paperId} style={{ gridRow: slot + 1 }}>
+              <span title={paper.title}>{paper.title || paper.paperId}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <button type="button" onClick={onCancel}>Cancel download</button>
     </dialog>
   );
@@ -166,7 +176,6 @@ export default function Export({ papers }: { papers?: Paper[] }) {
     const controller = new AbortController();
     downloadController.current = controller;
     setDownloadMessage('');
-    setProgress({ completed: 0, total: pdfCandidates.length, downloaded: 0, failed: 0, packaging: false });
     try {
       const result = await downloadPdfs(pdfCandidates, {
         signal: controller.signal,
