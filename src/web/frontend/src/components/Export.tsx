@@ -2,6 +2,7 @@ import { Paper, useSearch } from '../context/SearchContext';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { downloadPdfs, getPdfCandidates, type DownloadProgress } from '../lib/pdf-download';
 import { toBibtex } from '../lib/bibtex';
+import PdfFolder from './PdfFolder';
 import './SearchProgressModal.css';
 import './SearchProgress.css';
 
@@ -143,6 +144,7 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
   return (
     <dialog ref={dialogRef} className="search-progress-modal results-export__progress" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); onDismiss(); }}>
+      <PdfFolder downloaded={downloaded} />
       <div className="search-progress__heading">
         <h2 id={titleId}>{ready ? 'ZIP ready' : progress.packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
         <span className="search-progress__percent" aria-hidden="true">{Math.floor(percent)}%</span>
