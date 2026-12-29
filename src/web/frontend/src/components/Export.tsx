@@ -109,10 +109,25 @@ function ZipPreview({ filename, count }: { filename: string; count: number }) {
   );
 }
 
-function PdfDownloadModal({ progress, onCancel }: { progress: DownloadProgress; onCancel: () => void }) {
+type PdfArchive = Awaited<ReturnType<typeof downloadPdfs>> & { filename: string };
+
+function archiveSummary({ downloaded, failed }: PdfArchive) {
+  if (!downloaded) return 'No PDFs could be fetched. The ZIP contains only the download report.';
+  return `${countLabel(downloaded, 'PDF')} in the ZIP${failed ? ` · ${failed} failed` : ''}. A download report is included.`;
+}
+
+export function PdfDownloadModal({ progress, onDismiss, onSave }: {
+  progress: DownloadProgress | PdfArchive;
+  onDismiss: () => void;
+  onSave: (archive: PdfArchive) => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const { completed, total, downloaded, failed, packaging, activePapers } = progress;
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const ready = 'blob' in progress;
+  const { downloaded, failed } = progress;
+  const total = ready ? downloaded + failed : progress.total;
+  const completed = ready ? total : progress.completed;
   const percent = completed * 100 / total;
 
   useLayoutEffect(() => {
@@ -121,29 +136,44 @@ function PdfDownloadModal({ progress, onCancel }: { progress: DownloadProgress; 
     return () => dialog.close();
   }, []);
 
+  useLayoutEffect(() => {
+    if (ready) saveRef.current?.focus();
+  }, [ready]);
+
   return (
     <dialog ref={dialogRef} className="search-progress-modal results-export__progress" aria-labelledby={titleId}
-      onCancel={event => { event.preventDefault(); onCancel(); }}>
+      onCancel={event => { event.preventDefault(); onDismiss(); }}>
       <div className="search-progress__heading">
-        <h2 id={titleId}>{packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
+        <h2 id={titleId}>{ready ? 'ZIP ready' : progress.packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
         <span className="search-progress__percent" aria-hidden="true">{Math.floor(percent)}%</span>
       </div>
       <div className="search-progress__track" role="progressbar" aria-label="PDF download progress"
         aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed}>
         <div className="search-progress__fill" style={{ width: `${percent}%` }} />
       </div>
-      <p role="status">{completed} of {total} checked · {downloaded} downloaded · {failed} failed</p>
-      {!packaging && (
+      <p role="status">
+        {ready
+          ? archiveSummary(progress)
+          : `${completed} of ${total} checked · ${downloaded} downloaded · ${failed} failed`}
+      </p>
+      {!ready && !progress.packaging && (
         <ul className="results-export__active-papers" aria-label="Papers being downloaded"
-          style={{ gridTemplateRows: `repeat(${activePapers.length}, 2.8em)` }}>
-          {activePapers.map((paper, slot) => paper && (
+          style={{ gridTemplateRows: `repeat(${progress.activePapers.length}, 2.8em)` }}>
+          {progress.activePapers.map((paper, slot) => paper && (
             <li key={paper.paperId} style={{ gridRow: slot + 1 }}>
               <span title={paper.title}>{paper.title || paper.paperId}</span>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" onClick={onCancel}>Cancel download</button>
+      <div className="results-export__progress-actions">
+        <button type="button" onClick={onDismiss}>{ready ? 'Close' : 'Cancel download'}</button>
+        {ready && (
+          <button type="button" ref={saveRef} className="results-export__download" onClick={() => onSave(progress)}>
+            Download ZIP
+          </button>
+        )}
+      </div>
     </dialog>
   );
 }
@@ -163,7 +193,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   const pdfCandidates = getPdfCandidates(pdfResults);
   const pdfFilename = pdfSelection === 'merged' ? 'open-access-pdfs.zip' : `query-${Number(pdfSelection) + 1}-open-access-pdfs.zip`;
   const downloadController = useRef<AbortController | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const [progress, setProgress] = useState<DownloadProgress | PdfArchive | null>(null);
   const [downloadMessage, setDownloadMessage] = useState('');
   const pdfEndpoint = import.meta.env.VITE_PDF_API_URL?.trim() || (import.meta.env.DEV
     ? '/api/pdfs'
@@ -172,7 +202,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   useEffect(() => () => downloadController.current?.abort(), []);
 
   async function handlePdfDownload() {
-    if (downloadController.current || !pdfCandidates.length) return;
+    if (progress || downloadController.current || !pdfCandidates.length) return;
     const controller = new AbortController();
     downloadController.current = controller;
     setDownloadMessage('');
@@ -183,18 +213,26 @@ export default function Export({ papers }: { papers?: Paper[] }) {
         onProgress: setProgress,
       });
       if (controller.signal.aborted) return;
-      saveBlob(result.blob, pdfFilename);
-      setDownloadMessage(result.downloaded === 0
-        ? 'No PDFs could be downloaded. The ZIP contains a report explaining each failure.'
-        : `${result.downloaded} ${result.downloaded === 1 ? 'PDF' : 'PDFs'} downloaded${result.failed ? `; ${result.failed} failed` : ''}. A download report is included in the ZIP.`);
+      setProgress({ ...result, filename: pdfFilename });
     } catch (error) {
+      setProgress(null);
       setDownloadMessage(controller.signal.aborted
         ? 'Download cancelled. No ZIP was saved.'
         : error instanceof Error ? error.message : 'Could not create the PDF archive.');
     } finally {
       downloadController.current = null;
-      setProgress(null);
     }
+  }
+
+  function dismissDownload() {
+    if (downloadController.current) downloadController.current.abort();
+    else setProgress(null);
+  }
+
+  function saveArchive(archive: PdfArchive) {
+    saveBlob(archive.blob, archive.filename);
+    setProgress(null);
+    setDownloadMessage(archiveSummary(archive));
   }
 
   function handleExport() {
@@ -259,7 +297,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
           </svg>
           Download PDFs (.zip)
         </button>
-        {progress && <PdfDownloadModal progress={progress} onCancel={() => downloadController.current?.abort()} />}
+        {progress && <PdfDownloadModal progress={progress} onDismiss={dismissDownload} onSave={saveArchive} />}
         {downloadMessage && <p className="results-export__status" role="status">{downloadMessage}</p>}
       </section>
     </section>

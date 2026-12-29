@@ -1232,12 +1232,18 @@ select {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.results-export__progress button { display: block; margin: 24px auto 0; }
+.results-export__progress-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.results-export__progress-actions button { padding: 0 16px; }
 @media (prefers-reduced-motion: reduce) {
   .results-export__progress .search-progress__fill { animation: none; transition: none; }
 }
 :root[data-theme="light"] .results-export select { color: #344054; }
-:root[data-theme="light"] .results-export__progress button { background: #f2f4f7; color: #344054; }
+:root[data-theme="light"] .results-export__progress-actions button:not(.results-export__download) { background: #f2f4f7; color: #344054; }
 
 
 .secondary-button {
