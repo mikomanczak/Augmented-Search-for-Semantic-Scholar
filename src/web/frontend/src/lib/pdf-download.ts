@@ -11,6 +11,7 @@ export type DownloadProgress = {
   downloaded: number;
   failed: number;
   packaging: boolean;
+  filenames: string[];
   activePapers: (PdfCandidate | null)[];
 };
 type DownloadAttempt = { url: string; reason: string; upstreamStatus?: number };
@@ -38,7 +39,7 @@ export function getPdfCandidates(papers: Paper[]): PdfCandidate[] {
   });
 }
 
-function pdfFilename(paper: PdfCandidate, index: number): string {
+export function pdfFilename(paper: PdfCandidate, index: number): string {
   const title = paper.title.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '_').trim().slice(0, 100) || 'paper';
   return `${String(index + 1).padStart(3, '0')}-${paper.year ? `${paper.year}-` : ''}${title}.pdf`;
 }
@@ -46,7 +47,7 @@ function pdfFilename(paper: PdfCandidate, index: number): string {
 export async function downloadPdfs(
   papers: PdfCandidate[],
   options: { signal: AbortSignal; endpoint?: string; onProgress: (progress: DownloadProgress) => void },
-): Promise<{ blob: Blob; downloaded: number; failed: number }> {
+): Promise<{ blob: Blob; downloaded: number; failed: number; filenames: string[] }> {
   const { signal, endpoint, onProgress } = options;
   // Store completed ZIP chunks as browser-managed Blobs rather than retaining
   // every PDF and then allocating another contiguous buffer for the whole ZIP.
@@ -68,10 +69,10 @@ export async function downloadPdfs(
   const activePapers: (PdfCandidate | null)[] = papers.slice(0, CONCURRENCY);
   let nextIndex = activePapers.length;
   let completed = 0;
-  let downloaded = 0;
+  let filenames: string[] = [];
   const progress = (packaging = false) => onProgress({
-    completed, total: papers.length, downloaded, failed: completed - downloaded, packaging,
-    activePapers: activePapers.slice(),
+    completed, total: papers.length, downloaded: filenames.length, failed: completed - filenames.length, packaging,
+    activePapers: activePapers.slice(), filenames,
   });
   progress();
 
@@ -147,7 +148,8 @@ export async function downloadPdfs(
         signal.removeEventListener('abort', abort);
       }
       signal.throwIfAborted();
-      if (records[index].status === 'downloaded') downloaded++;
+      const { filename } = records[index];
+      if (filename) filenames = [filename, ...filenames];
       completed++;
       index = nextIndex++;
       activePapers[slot] = papers[index] ?? null;
@@ -157,6 +159,7 @@ export async function downloadPdfs(
 
   await Promise.all(activePapers.map((_, slot) => worker(slot)));
   signal.throwIfAborted();
+  const downloaded = filenames.length;
   addFile('download-report.json', strToU8(JSON.stringify({
     createdAt: new Date().toISOString(),
     total: papers.length,
@@ -168,5 +171,5 @@ export async function downloadPdfs(
   archive.end();
   if (archiveError) throw archiveError;
   signal.throwIfAborted();
-  return { blob: new Blob(parts, { type: 'application/zip' }), downloaded, failed: papers.length - downloaded };
+  return { blob: new Blob(parts, { type: 'application/zip' }), filenames, downloaded, failed: papers.length - downloaded };
 }

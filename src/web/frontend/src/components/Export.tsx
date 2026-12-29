@@ -1,6 +1,6 @@
 import { Paper, useSearch } from '../context/SearchContext';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { downloadPdfs, getPdfCandidates, type DownloadProgress } from '../lib/pdf-download';
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { downloadPdfs, getPdfCandidates, pdfFilename, type DownloadProgress } from '../lib/pdf-download';
 import { toBibtex } from '../lib/bibtex';
 import './SearchProgressModal.css';
 import './SearchProgress.css';
@@ -76,14 +76,17 @@ function metadataPreview(papers: Paper[], format: MetadataFormat) {
   return ['title,year', ...sample.map(({ title, year }) => `${escapeCsvCell(title)},${year ?? ''}`)].join('\n');
 }
 
-function ZipPreview({ filename, count }: { filename: string; count: number }) {
-  const files = count > 3
-    ? ['paper1.pdf', 'paper2.pdf', `… ${(count - 2).toLocaleString()} more`]
-    : Array.from({ length: count }, (_, index) => `paper${index + 1}.pdf`);
+const FILE_BATCH_SIZE = 200;
+
+const ZipPreview = memo(function ZipPreview({ filename, files, pending = false }: {
+  filename: string;
+  files: string[];
+  pending?: boolean;
+}) {
+  const [limit, setLimit] = useState(FILE_BATCH_SIZE);
 
   return (
-    <div className="results-export__preview" role="img"
-      aria-label={`Example ZIP folder ${filename} with up to ${countLabel(count, 'PDF')}`}>
+    <div className="results-export__preview results-export__zip">
       <div className="results-export__zip-name">
         <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
           <path d="M2 6V4a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6Z" />
@@ -91,24 +94,28 @@ function ZipPreview({ filename, count }: { filename: string; count: number }) {
         </svg>
         {filename}
       </div>
-      <ul className="results-export__zip-files">
-        {files.map(file => (
-          <li key={file}>
-            {file.endsWith('.pdf') && (
-              <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
-                <path d="M11 2v5h5M7 11h6M7 14h4" />
-              </svg>
-            )}
-            {file}
+      <ul className="results-export__zip-files" aria-label={filename} tabIndex={0}
+        onScroll={({ currentTarget: list }) => {
+          if (limit < files.length && list.scrollHeight - list.scrollTop - list.clientHeight < 200) {
+            setLimit(limit + FILE_BATCH_SIZE);
+          }
+        }}>
+        {files.slice(0, limit).map(file => (
+          <li key={file} title={file}>
+            <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
+              <path d="M11 2v5h5M7 11h6M7 14h4" />
+            </svg>
+            <span className="results-export__pdf-name"><span>{file.slice(0, -4)}</span>.pdf</span>
           </li>
         ))}
-        {count === 0 && <li>No PDFs available</li>}
+        {files.length === 0 && <li>{pending ? 'Waiting for PDFs…' : 'No PDFs available'}</li>}
       </ul>
     </div>
   );
-}
+});
 
+type PdfProgress = DownloadProgress & { filename: string };
 type PdfArchive = Awaited<ReturnType<typeof downloadPdfs>> & { filename: string };
 
 function archiveSummary({ downloaded, failed }: PdfArchive) {
@@ -117,7 +124,7 @@ function archiveSummary({ downloaded, failed }: PdfArchive) {
 }
 
 export function PdfDownloadModal({ progress, onDismiss, onSave }: {
-  progress: DownloadProgress | PdfArchive;
+  progress: PdfProgress | PdfArchive;
   onDismiss: () => void;
   onSave: (archive: PdfArchive) => void;
 }) {
@@ -156,9 +163,11 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
           ? archiveSummary(progress)
           : `${completed} of ${total} checked · ${downloaded} downloaded · ${failed} failed`}
       </p>
+      <ZipPreview filename={progress.filename} files={progress.filenames}
+        pending={!ready && progress.completed < total} />
       {!ready && !progress.packaging && (
         <ul className="results-export__active-papers" aria-label="Papers being downloaded"
-          style={{ gridTemplateRows: `repeat(${progress.activePapers.length}, 2.8em)` }}>
+          style={{ gridTemplateRows: `repeat(${progress.activePapers.length}, var(--paper-row-height))` }}>
           {progress.activePapers.map((paper, slot) => paper && (
             <li key={paper.paperId} style={{ gridRow: slot + 1 }}>
               <span title={paper.title}>{paper.title || paper.paperId}</span>
@@ -190,10 +199,11 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   const [pdfSelection, setPdfSelection] = useState('merged');
   const pdfQuery = pdfSelection === 'merged' ? undefined : queryResults[Number(pdfSelection)];
   const pdfResults = pdfSelection === 'merged' ? mergedResults : pdfQuery?.papers ?? [];
-  const pdfCandidates = getPdfCandidates(pdfResults);
-  const pdfFilename = pdfSelection === 'merged' ? 'open-access-pdfs.zip' : `query-${Number(pdfSelection) + 1}-open-access-pdfs.zip`;
+  const pdfCandidates = useMemo(() => getPdfCandidates(pdfResults), [pdfResults]);
+  const pdfFilenames = useMemo(() => pdfCandidates.map(pdfFilename), [pdfCandidates]);
+  const zipFilename = pdfSelection === 'merged' ? 'open-access-pdfs.zip' : `query-${Number(pdfSelection) + 1}-open-access-pdfs.zip`;
   const downloadController = useRef<AbortController | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | PdfArchive | null>(null);
+  const [progress, setProgress] = useState<PdfProgress | PdfArchive | null>(null);
   const [downloadMessage, setDownloadMessage] = useState('');
   const pdfEndpoint = import.meta.env.VITE_PDF_API_URL?.trim() || (import.meta.env.DEV
     ? '/api/pdfs'
@@ -210,10 +220,10 @@ export default function Export({ papers }: { papers?: Paper[] }) {
       const result = await downloadPdfs(pdfCandidates, {
         signal: controller.signal,
         endpoint: pdfEndpoint,
-        onProgress: setProgress,
+        onProgress: update => setProgress({ ...update, filename: zipFilename }),
       });
       if (controller.signal.aborted) return;
-      setProgress({ ...result, filename: pdfFilename });
+      setProgress({ ...result, filename: zipFilename });
     } catch (error) {
       setProgress(null);
       setDownloadMessage(controller.signal.aborted
@@ -289,7 +299,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
             ))}
           </select>
         </div>
-        <ZipPreview filename={pdfFilename} count={pdfCandidates.length} />
+        <ZipPreview key={zipFilename} filename={zipFilename} files={pdfFilenames} />
         <button className="results-export__download" aria-haspopup="dialog" aria-label="Download PDFs (.zip) — open access" type="button"
           disabled={pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
           <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">

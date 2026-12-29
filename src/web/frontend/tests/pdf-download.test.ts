@@ -35,6 +35,9 @@ test('creates a readable ZIP with successful PDFs and a report for failures', as
   const archive = unzipSync(new Uint8Array(await result.blob.arrayBuffer()));
   const filenames = Object.keys(archive).filter(name => name.endsWith('.pdf'));
   assert.equal(filenames.length, 1);
+  assert.deepEqual(updates[0].filenames, []);
+  assert.deepEqual(updates.at(-1)?.filenames, filenames);
+  assert.deepEqual(result.filenames, filenames);
   assert.ok(!filenames[0].includes('/'));
   assert.match(strFromU8(archive[filenames[0]]), /^%PDF-/);
   const report = JSON.parse(strFromU8(archive['download-report.json']));
@@ -65,10 +68,16 @@ test('reports active papers in stable rows as downloads finish out of order', as
   assert.deepEqual(updates[0].activePapers, candidates);
   assert.deepEqual(updates.at(-1)?.activePapers, [papers[0], papers[3], papers[2]]);
   assert.equal(updates.at(-1)?.failed, 1);
+  assert.deepEqual(updates.at(-1)?.filenames, []);
 
   for (const index of [2, 0, 3]) pending[index].resolve(new Response('%PDF-1.4 fixture'));
-  await batch;
+  const result = await batch;
+  const archive = unzipSync(new Uint8Array(await result.blob.arrayBuffer()));
+  const files = Object.keys(archive).filter(name => name.endsWith('.pdf'));
+  assert.equal(files.length, 3);
+  assert.deepEqual(result.filenames, [...files].reverse());
   for (const update of updates) {
+    assert.deepEqual(update.filenames, files.slice(0, update.downloaded).reverse());
     assert.equal(update.downloaded + update.failed, update.completed);
     assert.ok(update.failed >= 0);
     assert.equal(update.activePapers.filter(Boolean).length, Math.min(3, papers.length - update.completed));
@@ -206,6 +215,7 @@ test('downloads more than 100 MB into one readable ZIP without failing later pap
   const result = await downloadPdfs(papers, { signal: new AbortController().signal, onProgress: () => {} });
   assert.equal(fetched, 7);
   assert.equal(result.downloaded, 7);
+  assert.equal(result.filenames.length, 7);
   assert.equal(result.failed, 0);
   assert.ok(result.blob.size > 100 * 1024 * 1024);
   const filenames: string[] = [];
