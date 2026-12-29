@@ -25,29 +25,33 @@ async function setupModal(t: TestContext) {
   }));
 }
 
-test('shows recently archived filenames and counts only successful PDFs', async t => {
+test('keeps all successful filenames in the scrollable ZIP tree', async t => {
   const render = await setupModal(t);
   const batch = {
     filename: 'query-2-open-access-pdfs.zip', total: 15, failed: 1, packaging: false,
     activePapers: [{ paperId: 'active', title: 'Still fetching' }],
   };
-  const empty = render({ ...batch, completed: 1, downloaded: 0, recentFilenames: [] });
+  const empty = render({ ...batch, completed: 1, downloaded: 0, filenames: [] });
   assert.match(empty, /Waiting for PDFs/);
   assert.doesNotMatch(empty, /results-export__pdf-name/);
 
-  const recentFilenames = ['013-2025-Sample study.pdf', '012-Another study.pdf', '011-Earlier study.pdf'];
-  const large = render({ ...batch, completed: 13, downloaded: 12, recentFilenames });
+  const filenames = [
+    '013-2025-Sample study.pdf', '012-Another study.pdf', '011-Earlier study.pdf',
+    ...Array.from({ length: 9 }, (_, i) => `00${9 - i}-Study.pdf`),
+  ];
+  const large = render({ ...batch, completed: 13, downloaded: 12, filenames });
   assert.match(large, /query-2-open-access-pdfs.zip/);
   assert.match(large, /title="013-2025-Sample study.pdf"/);
   assert.match(large, /title="012-Another study.pdf"/);
-  assert.doesNotMatch(large, /Earlier study|paper1.pdf/);
-  assert.match(large, /… 10 more/);
+  assert.match(large, /title="001-Study.pdf"/);
+  assert.equal(large.match(/class="results-export__pdf-name"/g)?.length, 12);
+  assert.doesNotMatch(large, /… .* more|paper1.pdf/);
   assert.match(large, /Still fetching/);
 });
 
 test('offers Download ZIP only after the archive is ready', async t => {
   const render = await setupModal(t);
-  const summary = { filename: 'papers.zip', downloaded: 2, failed: 1, recentFilenames: ['003-B.pdf', '001-A.pdf'] };
+  const summary = { filename: 'papers.zip', downloaded: 2, failed: 1, filenames: ['003-B.pdf', '001-A.pdf'] };
   const packaging = render({ ...summary, completed: 3, total: 3, packaging: true, activePapers: [] });
   assert.match(packaging, /003-B.pdf/);
   assert.match(packaging, /Preparing ZIP/);
@@ -62,7 +66,7 @@ test('offers Download ZIP only after the archive is ready', async t => {
   assert.match(ready, />Close<\/button>/);
   assert.doesNotMatch(ready, /Cancel download/);
 
-  const report = render({ ...archive, downloaded: 0, failed: 3, recentFilenames: [] });
+  const report = render({ ...archive, downloaded: 0, failed: 3, filenames: [] });
   assert.match(report, /only the download report/);
   assert.doesNotMatch(report, /results-export__pdf-name|Waiting for PDFs/);
   assert.match(report, />Download ZIP<\/button>/);
