@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { strFromU8, unzipSync } from 'fflate';
-import { downloadPdfs, getPdfCandidates, type DownloadProgress } from '../src/lib/pdf-download.ts';
+import { downloadPdfs, getPdfCandidates, pdfFilename, type DownloadProgress } from '../src/lib/pdf-download.ts';
 
 Object.assign(globalThis, { window: globalThis });
 const originalFetch = globalThis.fetch;
@@ -49,7 +49,7 @@ test('creates a readable ZIP with successful PDFs and a report for failures', as
   assert.equal(updates.at(-1)?.packaging, true);
 });
 
-test('reports active papers in stable rows as downloads finish out of order', async () => {
+test('keeps active filenames aligned with the ZIP as downloads finish out of order', async () => {
   const papers = [...candidates, { paperId: 'd', title: 'D paper', url: 'https://publisher.example/d.pdf' }];
   const updates: DownloadProgress[] = [];
   const pending = papers.map(() => Promise.withResolvers<Response>());
@@ -65,8 +65,8 @@ test('reports active papers in stable rows as downloads finish out of order', as
 
   pending[1].resolve(new Response('Unavailable', { status: 404 }));
   await fourthStarted.promise;
-  assert.deepEqual(updates[0].activePapers, candidates);
-  assert.deepEqual(updates.at(-1)?.activePapers, [papers[0], papers[3], papers[2]]);
+  assert.deepEqual(updates[0].activeFilenames, candidates.map(pdfFilename));
+  assert.deepEqual(updates.at(-1)?.activeFilenames, [0, 3, 2].map(i => pdfFilename(papers[i], i)));
   assert.equal(updates.at(-1)?.failed, 1);
   assert.deepEqual(updates.at(-1)?.filenames, []);
 
@@ -80,10 +80,11 @@ test('reports active papers in stable rows as downloads finish out of order', as
     assert.deepEqual(update.filenames, files.slice(0, update.downloaded).reverse());
     assert.equal(update.downloaded + update.failed, update.completed);
     assert.ok(update.failed >= 0);
-    assert.equal(update.activePapers.filter(Boolean).length, Math.min(3, papers.length - update.completed));
+    assert.ok(update.activeFilenames.every(file => !update.filenames.includes(file)));
+    assert.equal(update.activeFilenames.length, Math.min(3, papers.length - update.completed));
   }
   assert.equal(updates.at(-1)?.packaging, true);
-  assert.deepEqual(updates.at(-1)?.activePapers, [null, null, null]);
+  assert.deepEqual(updates.at(-1)?.activeFilenames, []);
 });
 
 test('uses the configured proxy and preserves its error messages', async () => {

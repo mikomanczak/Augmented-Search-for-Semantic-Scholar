@@ -12,7 +12,7 @@ export type DownloadProgress = {
   failed: number;
   packaging: boolean;
   filenames: string[];
-  activePapers: (PdfCandidate | null)[];
+  activeFilenames: string[];
 };
 type DownloadAttempt = { url: string; reason: string; upstreamStatus?: number };
 export type DownloadRecord = PdfCandidate & { status: 'downloaded' | 'failed'; filename?: string; reason?: string; resolvedUrl?: string; attempts?: DownloadAttempt[] };
@@ -65,14 +65,13 @@ export async function downloadPdfs(
     if (archiveError) throw archiveError;
   }
   const records: DownloadRecord[] = new Array(papers.length);
-  // Keep each worker in the same row when requests finish out of order.
-  const activePapers: (PdfCandidate | null)[] = papers.slice(0, CONCURRENCY);
-  let nextIndex = activePapers.length;
+  const activeFilenames = papers.slice(0, CONCURRENCY).map(pdfFilename);
+  let nextIndex = activeFilenames.length;
   let completed = 0;
   let filenames: string[] = [];
   const progress = (packaging = false) => onProgress({
     completed, total: papers.length, downloaded: filenames.length, failed: completed - filenames.length, packaging,
-    activePapers: activePapers.slice(), filenames,
+    activeFilenames: activeFilenames.filter(Boolean), filenames,
   });
   progress();
 
@@ -127,7 +126,7 @@ export async function downloadPdfs(
         const bytes = new Uint8Array(size);
         let offset = 0;
         for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-        const filename = pdfFilename(paper, index);
+        const filename = activeFilenames[slot];
         addFile(filename, bytes);
         let resolvedUrl = paper.url;
         try { resolvedUrl = decodeURIComponent(response.headers.get('X-Pdf-Source') ?? '') || response.url || paper.url; }
@@ -152,12 +151,12 @@ export async function downloadPdfs(
       if (filename) filenames = [filename, ...filenames];
       completed++;
       index = nextIndex++;
-      activePapers[slot] = papers[index] ?? null;
+      activeFilenames[slot] = index < papers.length ? pdfFilename(papers[index], index) : '';
       progress();
     }
   }
 
-  await Promise.all(activePapers.map((_, slot) => worker(slot)));
+  await Promise.all(activeFilenames.map((_, slot) => worker(slot)));
   signal.throwIfAborted();
   const downloaded = filenames.length;
   addFile('download-report.json', strToU8(JSON.stringify({

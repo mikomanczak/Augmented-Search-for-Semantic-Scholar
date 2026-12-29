@@ -1145,7 +1145,8 @@ select {
 .results-export__pdf-name { display: flex; min-width: 0; white-space: nowrap; }
 .results-export__pdf-name > span { overflow: hidden; text-overflow: ellipsis; }
 .results-export__zip-files:focus-visible { outline: 2px solid var(--border-accent); outline-offset: 2px; }
-.results-export__progress .results-export__zip { flex: 1; margin-top: 18px; }
+.results-export__progress .results-export__zip { flex: 1; margin-top: 18px; color: inherit; }
+.results-export__downloading { color: var(--overview-muted); font-style: italic; }
 @media (prefers-reduced-motion: no-preference) {
   .results-export__progress .results-export__pdf-name { animation: pdf-added .25s ease-out; }
 }
@@ -1223,37 +1224,13 @@ select {
 .results-export .results-export__progress[open] {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 32px);
+  width: min(750px, calc(100% - 32px));
+  height: calc((100dvh - 32px) * 0.7);
   padding: 28px 32px;
   font-variant-numeric: tabular-nums;
 }
 .results-export__progress > * { flex-shrink: 0; }
 .results-export__progress .search-progress__track { margin: 20px 0 10px; }
-.results-export__active-papers {
-  --paper-row-height: 2.8em;
-  display: grid;
-  gap: 10px;
-  margin: 18px 0 0;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--border-default);
-  list-style: none;
-  line-height: 1.4;
-}
-.results-export__active-papers li { display: flex; gap: 10px; align-items: center; }
-.results-export__active-papers li::before {
-  content: "";
-  flex: 0 0 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--border-success);
-}
-.results-export__active-papers span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
 .results-export__progress-actions {
   display: flex;
   justify-content: center;
@@ -1265,8 +1242,6 @@ select {
   .results-export .results-export__progress[open] { padding-block: 14px; }
   .results-export__progress .search-progress__track { margin: 10px 0 4px; }
   .results-export__progress .results-export__zip { min-height: 60px; margin-top: 10px; }
-  .results-export__active-papers { --paper-row-height: 1.4em; gap: 4px; margin-top: 10px; padding-top: 10px; }
-  .results-export__active-papers span { -webkit-line-clamp: 1; }
   .results-export__progress-actions { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {

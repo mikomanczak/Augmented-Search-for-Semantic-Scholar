@@ -78,12 +78,13 @@ function metadataPreview(papers: Paper[], format: MetadataFormat) {
 
 const FILE_BATCH_SIZE = 200;
 
-const ZipPreview = memo(function ZipPreview({ filename, files, pending = false }: {
+const ZipPreview = memo(function ZipPreview({ filename, files, activeFiles = [] }: {
   filename: string;
   files: string[];
-  pending?: boolean;
+  activeFiles?: string[];
 }) {
   const [limit, setLimit] = useState(FILE_BATCH_SIZE);
+  const visibleFiles = [...activeFiles, ...files.slice(0, limit)];
 
   return (
     <div className="results-export__preview results-export__zip">
@@ -100,16 +101,21 @@ const ZipPreview = memo(function ZipPreview({ filename, files, pending = false }
             setLimit(limit + FILE_BATCH_SIZE);
           }
         }}>
-        {files.slice(0, limit).map(file => (
-          <li key={file} title={file}>
-            <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-              <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
-              <path d="M11 2v5h5M7 11h6M7 14h4" />
-            </svg>
-            <span className="results-export__pdf-name"><span>{file.slice(0, -4)}</span>.pdf</span>
-          </li>
-        ))}
-        {files.length === 0 && <li>{pending ? 'Waiting for PDFs…' : 'No PDFs available'}</li>}
+        {visibleFiles.map((file, index) => {
+          const downloading = index < activeFiles.length;
+          const label = downloading ? `Downloading ${file}` : file;
+          return (
+            <li key={file} title={label} aria-label={downloading ? label : undefined}
+              className={downloading ? 'results-export__downloading' : undefined}>
+              <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
+                <path d="M11 2v5h5M7 11h6M7 14h4" />
+              </svg>
+              <span className="results-export__pdf-name"><span>{file.slice(0, -4)}</span>.pdf</span>
+            </li>
+          );
+        })}
+        {visibleFiles.length === 0 && <li>No PDFs available</li>}
       </ul>
     </div>
   );
@@ -164,17 +170,7 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
           : `${completed} of ${total} checked · ${downloaded} downloaded · ${failed} failed`}
       </p>
       <ZipPreview filename={progress.filename} files={progress.filenames}
-        pending={!ready && progress.completed < total} />
-      {!ready && !progress.packaging && (
-        <ul className="results-export__active-papers" aria-label="Papers being downloaded"
-          style={{ gridTemplateRows: `repeat(${progress.activePapers.length}, var(--paper-row-height))` }}>
-          {progress.activePapers.map((paper, slot) => paper && (
-            <li key={paper.paperId} style={{ gridRow: slot + 1 }}>
-              <span title={paper.title}>{paper.title || paper.paperId}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        activeFiles={ready ? [] : progress.activeFilenames} />
       <div className="results-export__progress-actions">
         <button type="button" onClick={onDismiss}>{ready ? 'Close' : 'Cancel download'}</button>
         {ready && (
