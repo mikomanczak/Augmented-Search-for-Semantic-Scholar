@@ -1224,7 +1224,8 @@ select {
 .results-export .results-export__progress[open] {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 32px);
+  width: min(750px, calc(100% - 32px));
+  height: calc((100dvh - 32px) * 0.7);
   padding: 28px 32px;
   font-variant-numeric: tabular-nums;
 }
