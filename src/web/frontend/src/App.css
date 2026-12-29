@@ -1202,11 +1202,48 @@ select {
 }
 .results-export__download:hover:not(:disabled) { background: #176f31; }
 .results-export__pdfs p { margin: 6px 0 0; color: var(--overview-muted); line-height: 1.5; }
-.results-export__progress { margin-top: 16px; }
-.results-export__progress progress { width: 100%; accent-color: #3fb950; }
-.results-export__progress button { margin-top: 12px; }
+.results-export .results-export__progress {
+  height: auto;
+  padding: 28px 32px;
+  font-variant-numeric: tabular-nums;
+}
+.results-export__progress .search-progress__track { margin: 20px 0 10px; }
+.results-export__active-papers {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--border-default);
+  list-style: none;
+  line-height: 1.4;
+}
+.results-export__active-papers li { display: flex; gap: 10px; align-items: center; }
+.results-export__active-papers li::before {
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-success);
+}
+.results-export__active-papers span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.results-export__progress-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.results-export__progress-actions button { padding: 0 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .results-export__progress .search-progress__fill { animation: none; transition: none; }
+}
 :root[data-theme="light"] .results-export select { color: #344054; }
-:root[data-theme="light"] .results-export__progress button { background: #f2f4f7; color: #344054; }
+:root[data-theme="light"] .results-export__progress-actions button:not(.results-export__download) { background: #f2f4f7; color: #344054; }
 
 
 .secondary-button {

@@ -5,7 +5,14 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const CONCURRENCY = 3;
 
 export type PdfCandidate = { paperId: string; title: string; year?: number | null; url: string; externalIds?: NonNullable<Paper['externalIds']> };
-export type DownloadProgress = { completed: number; total: number; downloaded: number; failed: number; packaging: boolean };
+export type DownloadProgress = {
+  completed: number;
+  total: number;
+  downloaded: number;
+  failed: number;
+  packaging: boolean;
+  activePapers: (PdfCandidate | null)[];
+};
 type DownloadAttempt = { url: string; reason: string; upstreamStatus?: number };
 export type DownloadRecord = PdfCandidate & { status: 'downloaded' | 'failed'; filename?: string; reason?: string; resolvedUrl?: string; attempts?: DownloadAttempt[] };
 
@@ -57,15 +64,20 @@ export async function downloadPdfs(
     if (archiveError) throw archiveError;
   }
   const records: DownloadRecord[] = new Array(papers.length);
-  let nextIndex = 0;
+  // Keep each worker in the same row when requests finish out of order.
+  const activePapers: (PdfCandidate | null)[] = papers.slice(0, CONCURRENCY);
+  let nextIndex = activePapers.length;
   let completed = 0;
   let downloaded = 0;
-  const progress = (packaging = false) => onProgress({ completed, total: papers.length, downloaded, failed: completed - downloaded, packaging });
+  const progress = (packaging = false) => onProgress({
+    completed, total: papers.length, downloaded, failed: completed - downloaded, packaging,
+    activePapers: activePapers.slice(),
+  });
   progress();
 
-  async function worker() {
-    while (nextIndex < papers.length && !signal.aborted) {
-      const index = nextIndex++;
+  async function worker(slot: number) {
+    let index = slot;
+    while (index < papers.length && !signal.aborted) {
       const paper = papers[index];
       const controller = new AbortController();
       const abort = () => controller.abort(signal.reason);
@@ -120,7 +132,6 @@ export async function downloadPdfs(
         try { resolvedUrl = decodeURIComponent(response.headers.get('X-Pdf-Source') ?? '') || response.url || paper.url; }
         catch { /* Retain the original URL if a source header is malformed. */ }
         records[index] = { ...paper, status: 'downloaded', filename, resolvedUrl };
-        downloaded++;
       } catch (error) {
         if (signal.aborted) throw signal.reason;
         const reason = controller.signal.aborted ? 'Download timed out.'
@@ -135,12 +146,16 @@ export async function downloadPdfs(
         window.clearTimeout(timeout);
         signal.removeEventListener('abort', abort);
       }
+      signal.throwIfAborted();
+      if (records[index].status === 'downloaded') downloaded++;
       completed++;
+      index = nextIndex++;
+      activePapers[slot] = papers[index] ?? null;
       progress();
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, papers.length) }, worker));
+  await Promise.all(activePapers.map((_, slot) => worker(slot)));
   signal.throwIfAborted();
   addFile('download-report.json', strToU8(JSON.stringify({
     createdAt: new Date().toISOString(),
