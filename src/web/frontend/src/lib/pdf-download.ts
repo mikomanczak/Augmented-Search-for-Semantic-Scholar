@@ -3,6 +3,7 @@ import type { Paper } from '../context/SearchContext';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const CONCURRENCY = 3;
+export const ZIP_PREVIEW_ROWS = 3;
 
 export type PdfCandidate = { paperId: string; title: string; year?: number | null; url: string; externalIds?: NonNullable<Paper['externalIds']> };
 export type DownloadProgress = {
@@ -11,6 +12,7 @@ export type DownloadProgress = {
   downloaded: number;
   failed: number;
   packaging: boolean;
+  recentFilenames: string[];
   activePapers: (PdfCandidate | null)[];
 };
 type DownloadAttempt = { url: string; reason: string; upstreamStatus?: number };
@@ -38,7 +40,7 @@ export function getPdfCandidates(papers: Paper[]): PdfCandidate[] {
   });
 }
 
-function pdfFilename(paper: PdfCandidate, index: number): string {
+export function pdfFilename(paper: PdfCandidate, index: number): string {
   const title = paper.title.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '_').trim().slice(0, 100) || 'paper';
   return `${String(index + 1).padStart(3, '0')}-${paper.year ? `${paper.year}-` : ''}${title}.pdf`;
 }
@@ -46,7 +48,7 @@ function pdfFilename(paper: PdfCandidate, index: number): string {
 export async function downloadPdfs(
   papers: PdfCandidate[],
   options: { signal: AbortSignal; endpoint?: string; onProgress: (progress: DownloadProgress) => void },
-): Promise<{ blob: Blob; downloaded: number; failed: number }> {
+): Promise<{ blob: Blob; downloaded: number; failed: number; recentFilenames: string[] }> {
   const { signal, endpoint, onProgress } = options;
   // Store completed ZIP chunks as browser-managed Blobs rather than retaining
   // every PDF and then allocating another contiguous buffer for the whole ZIP.
@@ -69,9 +71,10 @@ export async function downloadPdfs(
   let nextIndex = activePapers.length;
   let completed = 0;
   let downloaded = 0;
+  let recentFilenames: string[] = [];
   const progress = (packaging = false) => onProgress({
     completed, total: papers.length, downloaded, failed: completed - downloaded, packaging,
-    activePapers: activePapers.slice(),
+    activePapers: activePapers.slice(), recentFilenames,
   });
   progress();
 
@@ -147,7 +150,11 @@ export async function downloadPdfs(
         signal.removeEventListener('abort', abort);
       }
       signal.throwIfAborted();
-      if (records[index].status === 'downloaded') downloaded++;
+      const { filename } = records[index];
+      if (filename) {
+        downloaded++;
+        recentFilenames = [filename, ...recentFilenames].slice(0, ZIP_PREVIEW_ROWS);
+      }
       completed++;
       index = nextIndex++;
       activePapers[slot] = papers[index] ?? null;
@@ -168,5 +175,5 @@ export async function downloadPdfs(
   archive.end();
   if (archiveError) throw archiveError;
   signal.throwIfAborted();
-  return { blob: new Blob(parts, { type: 'application/zip' }), downloaded, failed: papers.length - downloaded };
+  return { blob: new Blob(parts, { type: 'application/zip' }), recentFilenames, downloaded, failed: papers.length - downloaded };
 }

@@ -1134,6 +1134,16 @@ select {
   border-left: 1px solid var(--border-default);
 }
 .results-export__zip-files li { position: relative; }
+.results-export__pdf-name { display: flex; min-width: 0; white-space: nowrap; }
+.results-export__pdf-name > span { overflow: hidden; text-overflow: ellipsis; }
+.results-export__progress .results-export__preview { margin-top: 18px; }
+.results-export__progress .results-export__zip-files { min-height: 4.5em; }
+@media (prefers-reduced-motion: no-preference) {
+  .results-export__progress .results-export__pdf-name { animation: pdf-added .25s ease-out; }
+}
+@keyframes pdf-added {
+  from { opacity: 0; transform: translateY(-4px); }
+}
 .results-export__zip-files li::before {
   content: '';
   position: absolute;
