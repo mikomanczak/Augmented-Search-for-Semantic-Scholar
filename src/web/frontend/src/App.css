@@ -1202,9 +1202,16 @@ select {
 }
 .results-export__download:hover:not(:disabled) { background: #176f31; }
 .results-export__pdfs p { margin: 6px 0 0; color: var(--overview-muted); line-height: 1.5; }
-.results-export__progress { margin-top: 16px; }
-.results-export__progress progress { width: 100%; accent-color: #3fb950; }
-.results-export__progress button { margin-top: 12px; }
+.results-export .results-export__progress {
+  height: auto;
+  padding: 28px 32px;
+  font-variant-numeric: tabular-nums;
+}
+.results-export__progress .search-progress__track { margin: 20px 0 10px; }
+.results-export__progress button { display: block; margin: 24px auto 0; }
+@media (prefers-reduced-motion: reduce) {
+  .results-export__progress .search-progress__fill { animation: none; transition: none; }
+}
 :root[data-theme="light"] .results-export select { color: #344054; }
 :root[data-theme="light"] .results-export__progress button { background: #f2f4f7; color: #344054; }
 

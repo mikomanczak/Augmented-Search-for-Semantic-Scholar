@@ -1,7 +1,9 @@
 import { Paper, useSearch } from '../context/SearchContext';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { downloadPdfs, getPdfCandidates, type DownloadProgress } from '../lib/pdf-download';
 import { toBibtex } from '../lib/bibtex';
+import './SearchProgressModal.css';
+import './SearchProgress.css';
 
 const CSV_COLUMNS = [
   'paperId',
@@ -107,6 +109,35 @@ function ZipPreview({ filename, count }: { filename: string; count: number }) {
   );
 }
 
+function PdfDownloadModal({ progress, onCancel }: { progress: DownloadProgress; onCancel: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const { completed, total, downloaded, failed, packaging } = progress;
+  const percent = completed * 100 / total;
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog ref={dialogRef} className="search-progress-modal results-export__progress" aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); onCancel(); }}>
+      <div className="search-progress__heading">
+        <h2 id={titleId}>{packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
+        <span className="search-progress__percent" aria-hidden="true">{Math.floor(percent)}%</span>
+      </div>
+      <div className="search-progress__track" role="progressbar" aria-label="PDF download progress"
+        aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed}>
+        <div className="search-progress__fill" style={{ width: `${percent}%` }} />
+      </div>
+      <p role="status">{completed} of {total} checked · {downloaded} downloaded · {failed} failed</p>
+      <button type="button" onClick={onCancel}>Cancel download</button>
+    </dialog>
+  );
+}
+
 export default function Export({ papers }: { papers?: Paper[] }) {
   const { results, queryResults, isSearching, hasSuccessfulSearch } = useSearch();
   const mergedResults = papers ?? results;
@@ -127,7 +158,6 @@ export default function Export({ papers }: { papers?: Paper[] }) {
   const pdfEndpoint = import.meta.env.VITE_PDF_API_URL?.trim() || (import.meta.env.DEV
     ? '/api/pdfs'
     : 'https://augmented-search-for-semantic-scholar.onrender.com/api/pdfs');
-  const isDownloading = progress !== null;
 
   useEffect(() => () => downloadController.current?.abort(), []);
 
@@ -175,7 +205,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
       <section className="results-export__section" aria-label="Paper metadata">
         <h2>Paper metadata</h2>
         <div className="results-export__selection">
-          <select id={selectionId} aria-label="Metadata query" value={selection} disabled={isDownloading}
+          <select id={selectionId} aria-label="Metadata query" value={selection}
             onChange={event => { setSelection(event.target.value); }}>
             <option value="merged">All queries ({countLabel(mergedResults.length, 'paper')})</option>
             {queryResults.map((result, index) => (
@@ -185,7 +215,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
             ))}
           </select>
           <select className="results-export__format" id={`${selectionId}-format`} aria-label="Results export format"
-            value={format} disabled={isDownloading || exportResults.length === 0}
+            value={format} disabled={exportResults.length === 0}
             onChange={event => setFormat(event.target.value as MetadataFormat)}>
             <option value="csv">CSV</option>
             <option value="json">JSON</option>
@@ -193,7 +223,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
           </select>
         </div>
         <pre className="results-export__preview" aria-label={`Example ${format.toUpperCase()} metadata`}><code>{metadataPreview(exportResults, format)}</code></pre>
-        <button className="results-export__download" type="button" aria-label="Download metadata" disabled={isDownloading || exportResults.length === 0}
+        <button className="results-export__download" type="button" aria-label="Download metadata" disabled={exportResults.length === 0}
           onClick={handleExport}>
           <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
             <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
@@ -204,7 +234,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
       <section className="results-export__section results-export__pdfs" aria-label="Open-access PDFs">
         <h2>Open-access PDFs</h2>
         <div className="results-export__selection">
-          <select id={`${selectionId}-pdf-query`} aria-label="PDF queries" value={pdfSelection} disabled={isDownloading}
+          <select id={`${selectionId}-pdf-query`} aria-label="PDF queries" value={pdfSelection}
             onChange={event => { setPdfSelection(event.target.value); setDownloadMessage(''); }}>
             <option value="merged">All queries ({countLabel(getPdfCandidates(mergedResults).length, 'paper')})</option>
             {queryResults.map((result, index) => (
@@ -213,20 +243,14 @@ export default function Export({ papers }: { papers?: Paper[] }) {
           </select>
         </div>
         <ZipPreview filename={pdfFilename} count={pdfCandidates.length} />
-        <button className="results-export__download" aria-label="Download PDFs (.zip) — open access" type="button"
-          disabled={isDownloading || pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
+        <button className="results-export__download" aria-haspopup="dialog" aria-label="Download PDFs (.zip) — open access" type="button"
+          disabled={pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
           <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
             <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
           </svg>
           Download PDFs (.zip)
         </button>
-        {progress && (
-          <div className="results-export__progress">
-            <progress aria-label="PDF download progress" value={progress.completed} max={progress.total} />
-            <p role="status">{progress.packaging ? 'Preparing ZIP…' : `${progress.completed} of ${progress.total} checked · ${progress.downloaded} downloaded · ${progress.failed} failed`}</p>
-            <button type="button" onClick={() => downloadController.current?.abort()}>Cancel download</button>
-          </div>
-        )}
+        {progress && <PdfDownloadModal progress={progress} onCancel={() => downloadController.current?.abort()} />}
         {downloadMessage && <p className="results-export__status" role="status">{downloadMessage}</p>}
       </section>
     </section>
