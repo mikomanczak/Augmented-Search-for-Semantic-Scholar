@@ -1193,7 +1193,8 @@ select {
   color: inherit;
 }
 
-.results-export :is(button, select) {
+.results-export .results-export__download,
+.results-export select {
   min-height: 38px;
   padding: 0 10px;
   border: 1px solid var(--border-default);
@@ -1230,25 +1231,23 @@ select {
   font-variant-numeric: tabular-nums;
 }
 .results-export__progress > * { flex-shrink: 0; }
+.results-export__progress .search-progress__heading { padding-right: 32px; }
 .results-export__progress .search-progress__track { margin: 20px 0 10px; }
-.results-export__progress-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
+.results-export__progress .results-export__download {
+  align-self: center;
   margin-top: 24px;
+  padding: 0 16px;
 }
-.results-export__progress-actions button { padding: 0 16px; }
 @media (max-height: 560px) {
   .results-export .results-export__progress[open] { padding-block: 14px; }
   .results-export__progress .search-progress__track { margin: 10px 0 4px; }
   .results-export__progress .results-export__zip { min-height: 60px; margin-top: 10px; }
-  .results-export__progress-actions { margin-top: 12px; }
+  .results-export__progress .results-export__download { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .results-export__progress .search-progress__fill { animation: none; transition: none; }
 }
 :root[data-theme="light"] .results-export select { color: #344054; }
-:root[data-theme="light"] .results-export__progress-actions button:not(.results-export__download) { background: #f2f4f7; color: #344054; }
 
 
 .secondary-button {
