@@ -18,8 +18,9 @@ attempted URLs with failure reasons when available. Repository copies may be
 preprints or accepted manuscripts. Check the source if you need a specific version.
 
 The browser downloads three files at a time with a 20 MB limit and a 30-second
-timeout per file. There is no fixed batch-size cutoff. **Cancel download** stops
-the batch without saving a ZIP. If a batch is too large, try one query at a time.
+timeout per file. There is no fixed batch-size cutoff. Select **×** in the top-right
+corner or press **Esc** to cancel the batch without saving a ZIP. If a batch is
+too large, try one query at a time.
 
 ## How the service finds a PDF
 

@@ -2,7 +2,7 @@ import { Paper, useSearch } from '../context/SearchContext';
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { downloadPdfs, getPdfCandidates, pdfFilename, type DownloadProgress } from '../lib/pdf-download';
 import { toBibtex } from '../lib/bibtex';
-import './SearchProgressModal.css';
+import ModalCloseButton from './ModalCloseButton';
 import './SearchProgress.css';
 
 const CSV_COLUMNS = [
@@ -156,6 +156,7 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
   return (
     <dialog ref={dialogRef} className="search-progress-modal results-export__progress" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); onDismiss(); }}>
+      <ModalCloseButton label={ready ? 'Close' : 'Cancel download'} onDismiss={onDismiss} />
       <div className="search-progress__heading">
         <h2 id={titleId}>{ready ? 'ZIP ready' : progress.packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
         <span className="search-progress__percent" aria-hidden="true">{Math.floor(percent)}%</span>
@@ -171,14 +172,11 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
       </p>
       <ZipPreview filename={progress.filename} files={progress.filenames}
         activeFiles={ready ? [] : progress.activeFilenames} />
-      <div className="results-export__progress-actions">
-        <button type="button" onClick={onDismiss}>{ready ? 'Close' : 'Cancel download'}</button>
-        {ready && (
-          <button type="button" ref={saveRef} className="results-export__download" onClick={() => onSave(progress)}>
-            Download ZIP
-          </button>
-        )}
-      </div>
+      {ready && (
+        <button type="button" ref={saveRef} className="results-export__download" onClick={() => onSave(progress)}>
+          Download ZIP
+        </button>
+      )}
     </dialog>
   );
 }

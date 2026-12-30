@@ -58,7 +58,8 @@ test('offers Download ZIP only after the archive is ready', async t => {
   const packaging = render({ ...summary, completed: 3, total: 3, packaging: true, activeFilenames: [] });
   assert.match(packaging, /003-B.pdf/);
   assert.match(packaging, /Preparing ZIP/);
-  assert.doesNotMatch(packaging, /Download ZIP/);
+  assert.match(packaging, /<button[^>]*aria-label="Cancel download"[^>]*><svg/);
+  assert.doesNotMatch(packaging, /Download ZIP|>Cancel download</);
 
   const archive = { ...summary, blob: new Blob() };
   const ready = render(archive);
@@ -66,7 +67,7 @@ test('offers Download ZIP only after the archive is ready', async t => {
   assert.match(ready, /003-B.pdf/);
   assert.match(ready, /2 PDFs in the ZIP · 1 failed/);
   assert.match(ready, />Download ZIP<\/button>/);
-  assert.match(ready, />Close<\/button>/);
+  assert.match(ready, /<button[^>]*aria-label="Close"[^>]*><svg/);
   assert.doesNotMatch(ready, /Cancel download|results-export__downloading/);
 
   const report = render({ ...archive, downloaded: 0, failed: 3, filenames: [] });
