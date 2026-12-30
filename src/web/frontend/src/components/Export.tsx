@@ -1,6 +1,6 @@
 import { Paper, useSearch } from '../context/SearchContext';
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { downloadPdfs, getPdfCandidates, pdfFilename, type DownloadProgress } from '../lib/pdf-download';
+import { downloadPdfs, getPdfCandidates, pdfFilename, REPORT_FILENAME, type DownloadProgress } from '../lib/pdf-download';
 import { toBibtex } from '../lib/bibtex';
 import ModalCloseButton from './ModalCloseButton';
 import './SearchProgress.css';
@@ -76,12 +76,21 @@ function metadataPreview(papers: Paper[], format: MetadataFormat) {
   return ['title,year', ...sample.map(({ title, year }) => `${escapeCsvCell(title)},${year ?? ''}`)].join('\n');
 }
 
+function DownloadIcon() {
+  return (
+    <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
+    </svg>
+  );
+}
+
 const FILE_BATCH_SIZE = 200;
 
-const ZipPreview = memo(function ZipPreview({ filename, files, activeFiles = [] }: {
+const ZipPreview = memo(function ZipPreview({ filename, files, activeFiles = [], includeReport = false }: {
   filename: string;
   files: string[];
   activeFiles?: string[];
+  includeReport?: boolean;
 }) {
   const [limit, setLimit] = useState(FILE_BATCH_SIZE);
   const visibleFiles = [...activeFiles, ...files.slice(0, limit)];
@@ -115,7 +124,16 @@ const ZipPreview = memo(function ZipPreview({ filename, files, activeFiles = [] 
             </li>
           );
         })}
-        {visibleFiles.length === 0 && <li>No PDFs available</li>}
+        {includeReport && limit >= files.length && (
+          <li>
+            <svg className="results-export__file-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <path d="M11 2H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-5-5Z" />
+              <path d="M11 2v5h5M8 10l-2 2 2 2m4-4 2 2-2 2" />
+            </svg>
+            {REPORT_FILENAME}
+          </li>
+        )}
+        {!includeReport && visibleFiles.length === 0 && <li>No PDFs available</li>}
       </ul>
     </div>
   );
@@ -126,7 +144,16 @@ type PdfArchive = Awaited<ReturnType<typeof downloadPdfs>> & { filename: string 
 
 function archiveSummary({ downloaded, failed }: PdfArchive) {
   if (!downloaded) return 'No PDFs could be fetched. The ZIP contains only the download report.';
-  return `${countLabel(downloaded, 'PDF')} in the ZIP${failed ? ` · ${failed} failed` : ''}. A download report is included.`;
+  if (!failed) return `${countLabel(downloaded, 'PDF')} included along with the download report.`;
+  const missing = failed === 1 ? 'missing paper' : `${failed} missing papers`;
+  return `${downloaded} of ${downloaded + failed} PDFs included. See the report for the ${missing}.`;
+}
+
+function archiveSize(bytes: number) {
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1e6) return `${(bytes / 1000).toFixed(1)} KB`;
+  if (bytes < 1e9) return `${(bytes / 1e6).toFixed(1)} MB`;
+  return `${(bytes / 1e9).toFixed(1)} GB`;
 }
 
 export function PdfDownloadModal({ progress, onDismiss, onSave }: {
@@ -139,9 +166,7 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
   const saveRef = useRef<HTMLButtonElement>(null);
   const ready = 'blob' in progress;
   const { downloaded, failed } = progress;
-  const total = ready ? downloaded + failed : progress.total;
-  const completed = ready ? total : progress.completed;
-  const percent = completed * 100 / total;
+  const percent = ready ? 100 : progress.completed * 100 / progress.total;
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current!;
@@ -154,28 +179,46 @@ export function PdfDownloadModal({ progress, onDismiss, onSave }: {
   }, [ready]);
 
   return (
-    <dialog ref={dialogRef} className="search-progress-modal results-export__progress" aria-labelledby={titleId}
+    <dialog ref={dialogRef} aria-labelledby={titleId}
+      className={`search-progress-modal ${ready ? 'results-export__archive' : 'results-export__progress'}`}
       onCancel={event => { event.preventDefault(); onDismiss(); }}>
       <ModalCloseButton label={ready ? 'Close' : 'Cancel download'} onDismiss={onDismiss} />
-      <div className="search-progress__heading">
-        <h2 id={titleId}>{ready ? 'ZIP ready' : progress.packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
-        <span className="search-progress__percent" aria-hidden="true">{Math.floor(percent)}%</span>
-      </div>
-      <div className="search-progress__track" role="progressbar" aria-label="PDF download progress"
-        aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed}>
-        <div className="search-progress__fill" style={{ width: `${percent}%` }} />
-      </div>
+      {ready ? (
+        <h2 id={titleId}>
+          <svg className={downloaded ? 'results-export__success' : 'results-export__warning'}
+            aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+            strokeLinecap="round" strokeLinejoin="round">
+            <path d={downloaded ? 'm5 12 4 4L19 6' : 'M12 5v9m0 4v.5'} />
+          </svg>
+          {downloaded ? 'ZIP ready' : 'Report ready'}
+        </h2>
+      ) : (
+        <>
+          <div className="search-progress__heading">
+            <h2 id={titleId}>{progress.packaging ? 'Preparing ZIP…' : 'Downloading PDFs'}</h2>
+            <span className="search-progress__percent" aria-hidden="true">{Math.floor(percent)}%</span>
+          </div>
+          <div className="search-progress__track" role="progressbar" aria-label="PDF download progress"
+            aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.completed}>
+            <div className="search-progress__fill" style={{ width: `${percent}%` }} />
+          </div>
+        </>
+      )}
       <p role="status">
         {ready
           ? archiveSummary(progress)
-          : `${completed} of ${total} checked · ${downloaded} downloaded · ${failed} failed`}
+          : `${progress.completed} of ${progress.total} checked · ${downloaded} downloaded · ${failed} failed`}
       </p>
-      <ZipPreview filename={progress.filename} files={progress.filenames}
+      <ZipPreview filename={progress.filename} files={progress.filenames} includeReport={ready}
         activeFiles={ready ? [] : progress.activeFilenames} />
       {ready && (
-        <button type="button" ref={saveRef} className="results-export__download" onClick={() => onSave(progress)}>
-          Download ZIP
-        </button>
+        <footer className="results-export__archive-footer">
+          <span>{countLabel(downloaded + 1, 'file')} · {archiveSize(progress.blob.size)}</span>
+          <button type="button" ref={saveRef} className="results-export__download" onClick={() => onSave(progress)}>
+            <DownloadIcon />
+            Download ZIP
+          </button>
+        </footer>
       )}
     </dialog>
   );
@@ -276,9 +319,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
         <pre className="results-export__preview" aria-label={`Example ${format.toUpperCase()} metadata`}><code>{metadataPreview(exportResults, format)}</code></pre>
         <button className="results-export__download" type="button" aria-label="Download metadata" disabled={exportResults.length === 0}
           onClick={handleExport}>
-          <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-            <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
-          </svg>
+          <DownloadIcon />
           Download metadata
         </button>
       </section>
@@ -296,9 +337,7 @@ export default function Export({ papers }: { papers?: Paper[] }) {
         <ZipPreview key={zipFilename} filename={zipFilename} files={pdfFilenames} />
         <button className="results-export__download" aria-haspopup="dialog" aria-label="Download PDFs (.zip) — open access" type="button"
           disabled={pdfCandidates.length === 0} onClick={() => void handlePdfDownload()}>
-          <svg className="results-export__icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-            <path d="M10 2.75v9.5m0 0 3.5-3.5M10 12.25l-3.5-3.5M3.75 13.25v3h12.5v-3" />
-          </svg>
+          <DownloadIcon />
           Download PDFs (.zip)
         </button>
         {progress && <PdfDownloadModal progress={progress} onDismiss={dismissDownload} onSave={saveArchive} />}
