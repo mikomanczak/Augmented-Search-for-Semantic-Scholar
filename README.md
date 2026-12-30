@@ -1,4 +1,4 @@
-[![Run three open-access searches, follow the PDF download progress, then save nine PDFs and the download report as a ZIP.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
+[![Run three searches, download the nine available PDFs from 12 unique papers, and see open-access-pdfs.zip marked as done in Chrome.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
 
 ## Context
 
