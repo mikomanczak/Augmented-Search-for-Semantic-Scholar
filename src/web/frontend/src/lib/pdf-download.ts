@@ -1,6 +1,8 @@
 import { strToU8, Zip, ZipPassThrough } from 'fflate';
 import type { Paper } from '../context/SearchContext';
 
+export const REPORT_FILENAME = 'download-report.json';
+
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const CONCURRENCY = 3;
 
@@ -159,7 +161,7 @@ export async function downloadPdfs(
   await Promise.all(activeFilenames.map((_, slot) => worker(slot)));
   signal.throwIfAborted();
   const downloaded = filenames.length;
-  addFile('download-report.json', strToU8(JSON.stringify({
+  addFile(REPORT_FILENAME, strToU8(JSON.stringify({
     createdAt: new Date().toISOString(),
     total: papers.length,
     downloaded,

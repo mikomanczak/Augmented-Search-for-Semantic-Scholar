@@ -59,19 +59,29 @@ test('offers Download ZIP only after the archive is ready', async t => {
   assert.match(packaging, /003-B.pdf/);
   assert.match(packaging, /Preparing ZIP/);
   assert.match(packaging, /<button[^>]*aria-label="Cancel download"[^>]*><svg/);
-  assert.doesNotMatch(packaging, /Download ZIP|>Cancel download</);
+  assert.match(packaging, /role="progressbar"/);
+  assert.doesNotMatch(packaging, /Download ZIP|>Cancel download<|download-report.json/);
 
-  const archive = { ...summary, blob: new Blob() };
+  const archive = { ...summary, blob: new Blob([new Uint8Array(14_200)]) };
   const ready = render(archive);
   assert.match(ready, /ZIP ready/);
   assert.match(ready, /003-B.pdf/);
-  assert.match(ready, /2 PDFs in the ZIP · 1 failed/);
+  assert.match(ready, /2 of 3 PDFs included. See the report for the missing paper/);
+  assert.match(ready, /download-report\.json/);
+  assert.match(ready, /3 files · 14.2 KB/);
   assert.match(ready, />Download ZIP<\/button>/);
   assert.match(ready, /<button[^>]*aria-label="Close"[^>]*><svg/);
-  assert.doesNotMatch(ready, /Cancel download|results-export__downloading/);
+  assert.doesNotMatch(ready, /Cancel download|results-export__downloading|progressbar|100%/);
 
-  const report = render({ ...archive, downloaded: 0, failed: 3, filenames: [] });
+  const success = render({ ...archive, failed: 0 });
+  assert.match(success, /2 PDFs included/);
+  assert.doesNotMatch(success, /missing|failed|progressbar/);
+
+  const report = render({ ...archive, downloaded: 0, failed: 3, filenames: [], blob: new Blob(['{}']) });
+  assert.match(report, /Report ready/);
+  assert.match(report, /download-report\.json/);
+  assert.match(report, /1 file · 2 B/);
   assert.match(report, /only the download report/);
-  assert.doesNotMatch(report, /results-export__pdf-name|Waiting for PDFs/);
+  assert.doesNotMatch(report, /results-export__pdf-name|No PDFs available|progressbar/);
   assert.match(report, />Download ZIP<\/button>/);
 });
