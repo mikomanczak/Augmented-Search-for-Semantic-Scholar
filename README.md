@@ -1,4 +1,4 @@
-[![Run three queries, open Download and export all 149 unique papers as BibTeX.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
+[![Run three searches, download the nine available PDFs from 12 unique papers, and see open-access-pdfs.zip marked as done in Chrome.](docs/images/walkthrough.gif)](docs/images/walkthrough.gif)
 
 ## Context
 
